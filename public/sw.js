@@ -1,7 +1,8 @@
-const CACHE_NAME = 'slonest-pwa-v1';
+const CACHE_NAME = 'slonest-pwa-v2';
 
 const REQUIRED_ASSETS = [
   '/',
+  '/app',
   '/ibu',
   '/anak',
   '/simulasi',
@@ -21,6 +22,8 @@ const OPTIONAL_ASSETS = [
   '/images/step_02_reda.png',
   '/images/step_03_beralih.png',
   '/images/step_04_simpan.png',
+  '/images/transisi_sloth_leaf.png',
+  '/images/bento_sloth_sleeping.png',
 ];
 
 self.addEventListener('install', (event) => {
