@@ -1,0 +1,545 @@
+'use client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { AnakBeralihView } from '@/components/AnakBeralihView';
+import { AnakPairingView } from '@/components/AnakPairingView';
+import { AnakRedaView } from '@/components/AnakRedaView';
+import { DarkModeView } from '@/components/DarkModeView';
+import { MobileAppShell } from '@/components/MobileAppShell';
+import { subscribeToWebPush } from '@/components/PwaPushRegistrar';
+import { ScrapbookGallery } from '@/components/ScrapbookSheet';
+import { buildDummyStoryForCategory } from '@/lib/dummyStory';
+import { playGentleChime } from '@/lib/gentleAudio';
+import { triggerSoftHaptic } from '@/lib/haptics';
+import { getSocket } from '@/lib/socket';
+import { detectDominantObject, preloadYoloModel } from '@/lib/yolo';
+function parseStoryAndQuestion(rawText, objectName) {
+    const markerIdx = rawText.search(/PERTANYAAN\s*:/i);
+    if (markerIdx === -1) {
+        return {
+            storyText: rawText.trim(),
+            chatQuestion: `Hal menarik apa tentang ${objectName.toLowerCase()} yang ingin kamu ceritakan ke Ibu?`,
+        };
+    }
+    const storyPart = rawText.slice(0, markerIdx).trim();
+    const questionPart = rawText.slice(markerIdx).replace(/PERTANYAAN\s*:/i, '').trim();
+    return {
+        storyText: storyPart,
+        chatQuestion: questionPart ||
+            `Hal menarik apa tentang ${objectName.toLowerCase()} yang ingin kamu ceritakan ke Ibu?`,
+    };
+}
+export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
+    const router = useRouter();
+    const [digits, setDigits] = useState(['', '', '', '']);
+    const canvasRef = useRef(null);
+    const videoRef = useRef(null);
+    const streamRef = useRef(null);
+    const fileInputRef = useRef(null);
+    const prevPhaseRef = useRef('pairing');
+    const [joinError, setJoinError] = useState(null);
+    const [joining, setJoining] = useState(false);
+    const [pushStatus, setPushStatus] = useState('idle');
+    const [pushNote, setPushNote] = useState('');
+    // Fase 3 (Beralih) Camera + YOLOv8n + Streaming Story
+    const [cameraReady, setCameraReady] = useState(false);
+    const [cameraUnavailable, setCameraUnavailable] = useState(false);
+    const [capturedPhoto, setCapturedPhoto] = useState(null);
+    const [fallbackSheetOpen, setFallbackSheetOpen] = useState(false);
+    const [customObjectName, setCustomObjectName] = useState('');
+    const [activeObjectName, setActiveObjectName] = useState(null);
+    const [streamStoryText, setStreamStoryText] = useState('');
+    const [streamQuestion, setStreamQuestion] = useState('');
+    const [isStreaming, setIsStreaming] = useState(false);
+    const [savingMemory, setSavingMemory] = useState(false);
+    // Fase 4 (Simpan) Persistent SQLite memories
+    const [persistedMemories, setPersistedMemories] = useState([]);
+    const [roomState, setRoomState] = useState({
+        code: '',
+        phase: 'pairing',
+        ibuConnected: false,
+        anakConnected: false,
+        darkModeActive: false,
+        darkAcked: false,
+        negoUsed: false,
+        negoRemainingSec: 0,
+        redaRemainingSec: 120,
+        settings: {
+            redaDurationMin: 2,
+            negoAllowed: true,
+            localDetectionEnabled: true,
+        },
+        parentNote: 'Ibu mengajak istirahat sebentar. Tuntaskan satu tontonan dengan tenang.',
+        lastEvent: '',
+        currentStory: null,
+        memories: [],
+    });
+    const stopCamera = useCallback(() => {
+        if (streamRef.current) {
+            streamRef.current.getTracks().forEach((t) => t.stop());
+            streamRef.current = null;
+        }
+        setCameraReady(false);
+    }, []);
+    const refreshPersistedMemories = useCallback(async () => {
+        try {
+            const res = await fetch('/api/memories');
+            if (!res.ok)
+                return;
+            const data = (await res.json());
+            if (Array.isArray(data.memories)) {
+                setPersistedMemories(data.memories);
+            }
+        }
+        catch {
+            // Ignore offline fetch failure
+        }
+    }, []);
+    const submitJoinCode = useCallback((code) => {
+        if (!/^\d{4}$/.test(code)) {
+            setJoinError('Masukkan 4 angka kode dari HP Ibu ya.');
+            return;
+        }
+        setJoining(true);
+        setJoinError(null);
+        getSocket().emit('room:join', { code, role: 'anak' }, (res) => {
+            setJoining(false);
+            if (!res.ok || !res.state) {
+                setJoinError(res.error || 'Kode belum cocok, coba cek lagi ya.');
+                return;
+            }
+            triggerSoftHaptic(15);
+            if (!embedded)
+                window.sessionStorage.setItem('slonest_anak_code', code);
+            setRoomState(res.state);
+            onStateChange?.(res.state);
+        });
+    }, [embedded, onStateChange]);
+    useEffect(() => {
+        refreshPersistedMemories();
+        const socket = getSocket();
+        const handleState = (next) => {
+            if (next.phase === 'ketuk' && prevPhaseRef.current !== 'ketuk') {
+                playGentleChime();
+            }
+            if (next.phase !== 'beralih') {
+                stopCamera();
+            }
+            if (next.phase === 'connected' || next.phase === 'pairing') {
+                setCapturedPhoto(null);
+                setActiveObjectName(null);
+                setStreamStoryText('');
+                setStreamQuestion('');
+                setFallbackSheetOpen(false);
+                setCustomObjectName('');
+            }
+            if (next.phase === 'simpan') {
+                refreshPersistedMemories();
+            }
+            prevPhaseRef.current = next.phase;
+            setRoomState(next);
+            onStateChange?.(next);
+        };
+        const handleNegoTick = ({ remainingSec }) => {
+            setRoomState((prev) => ({ ...prev, negoRemainingSec: remainingSec }));
+        };
+        const handleRedaTick = ({ remainingSec }) => {
+            setRoomState((prev) => ({ ...prev, redaRemainingSec: remainingSec }));
+        };
+        socket.on('room:state', handleState);
+        socket.on('nego:tick', handleNegoTick);
+        socket.on('reda:tick', handleRedaTick);
+        if (externalCode && /^\d{4}$/.test(externalCode)) {
+            socket.emit('room:join', { code: externalCode, role: 'anak' }, (res) => {
+                if (res.ok && res.state)
+                    handleState(res.state);
+            });
+        }
+        else {
+            const savedCode = !embedded ? window.sessionStorage.getItem('slonest_anak_code') : null;
+            if (savedCode && /^\d{4}$/.test(savedCode)) {
+                setDigits(savedCode.split(''));
+                socket.emit('room:sync', { code: savedCode, role: 'anak' }, (res) => {
+                    if (res.ok && res.state)
+                        handleState(res.state);
+                });
+            }
+        }
+        return () => {
+            socket.off('room:state', handleState);
+            socket.off('nego:tick', handleNegoTick);
+            socket.off('reda:tick', handleRedaTick);
+            stopCamera();
+        };
+    }, [embedded, externalCode, onStateChange, refreshPersistedMemories, stopCamera]);
+    // Fase 2 (Reda): Silent YOLOv8n preload + interactive calm leaf/ripple canvas
+    useEffect(() => {
+        if (roomState.phase !== 'reda')
+            return;
+        if (roomState.settings.localDetectionEnabled) {
+            preloadYoloModel();
+        }
+        const canvas = canvasRef.current;
+        if (!canvas)
+            return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx)
+            return;
+        const startedAt = Date.now();
+        let animId = 0;
+        const ripples = [];
+        const leaves = [];
+        const resize = () => {
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = Math.max(1, rect.width);
+            canvas.height = Math.max(1, rect.height);
+        };
+        resize();
+        const spawnInteraction = (x, y) => {
+            const elapsedSec = (Date.now() - startedAt) / 1000;
+            const damping = Math.max(0.18, 1 - elapsedSec / 45);
+            ripples.push({ x, y, r: 8, vr: 1.8 * damping, alpha: 0.48 });
+            leaves.push({
+                x,
+                y,
+                vx: (Math.random() - 0.5) * 1.4 * damping,
+                vy: (0.7 + Math.random() * 0.9) * damping,
+                rot: Math.random() * Math.PI,
+                vrot: (Math.random() - 0.5) * 0.05 * damping,
+                alpha: 0.72,
+            });
+        };
+        const onPointerMove = (e) => {
+            const rect = canvas.getBoundingClientRect();
+            spawnInteraction(e.clientX - rect.left, e.clientY - rect.top);
+        };
+        canvas.addEventListener('pointerdown', onPointerMove);
+        canvas.addEventListener('pointermove', onPointerMove);
+        const tick = () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const elapsedSec = (Date.now() - startedAt) / 1000;
+            const damping = Math.max(0.16, 1 - elapsedSec / 50);
+            for (let i = ripples.length - 1; i >= 0; i -= 1) {
+                const rp = ripples[i];
+                rp.r += rp.vr * damping;
+                rp.alpha -= 0.007;
+                if (rp.alpha <= 0) {
+                    ripples.splice(i, 1);
+                    continue;
+                }
+                ctx.beginPath();
+                ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(71, 184, 129, ${rp.alpha})`;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+            for (let i = leaves.length - 1; i >= 0; i -= 1) {
+                const lf = leaves[i];
+                lf.x += lf.vx * damping;
+                lf.y += lf.vy * damping;
+                lf.rot += lf.vrot * damping;
+                lf.alpha -= 0.005;
+                if (lf.alpha <= 0 || lf.y > canvas.height + 20) {
+                    leaves.splice(i, 1);
+                    continue;
+                }
+                ctx.save();
+                ctx.translate(lf.x, lf.y);
+                ctx.rotate(lf.rot);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 8, 4.5, 0, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(94, 154, 122, ${lf.alpha})`;
+                ctx.fill();
+                ctx.restore();
+            }
+            animId = window.requestAnimationFrame(tick);
+        };
+        animId = window.requestAnimationFrame(tick);
+        return () => {
+            window.cancelAnimationFrame(animId);
+            canvas.removeEventListener('pointerdown', onPointerMove);
+            canvas.removeEventListener('pointermove', onPointerMove);
+        };
+    }, [roomState.phase, roomState.settings.localDetectionEnabled]);
+    // Fase 3 (Beralih): Start rear camera when entering viewfinder
+    useEffect(() => {
+        if (roomState.phase !== 'beralih' || capturedPhoto || activeObjectName) {
+            stopCamera();
+            return;
+        }
+        let cancelled = false;
+        setCameraUnavailable(false);
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            setCameraUnavailable(true);
+            return;
+        }
+        navigator.mediaDevices
+            .getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+            .then((stream) => {
+            if (cancelled) {
+                stream.getTracks().forEach((t) => t.stop());
+                return;
+            }
+            streamRef.current = stream;
+            setCameraReady(true);
+            window.setTimeout(() => {
+                if (videoRef.current) {
+                    videoRef.current.srcObject = stream;
+                }
+            }, 50);
+        })
+            .catch(() => {
+            if (!cancelled)
+                setCameraUnavailable(true);
+        });
+        return () => {
+            cancelled = true;
+            stopCamera();
+        };
+    }, [roomState.phase, capturedPhoto, activeObjectName, stopCamera]);
+    const handleDigitPress = useCallback((digit) => {
+        setDigits((prev) => {
+            const emptyIdx = prev.findIndex((d) => d === '');
+            if (emptyIdx === -1)
+                return prev;
+            const next = [...prev];
+            next[emptyIdx] = digit;
+            setJoinError(null);
+            return next;
+        });
+    }, []);
+    const handleBackspace = useCallback(() => {
+        setDigits((prev) => {
+            const lastFilled = [...prev].reverse().findIndex((d) => d !== '');
+            if (lastFilled === -1)
+                return prev;
+            const targetIdx = 3 - lastFilled;
+            const next = [...prev];
+            next[targetIdx] = '';
+            setJoinError(null);
+            return next;
+        });
+    }, []);
+    const handleClearDigits = useCallback(() => {
+        setDigits(['', '', '', '']);
+        setJoinError(null);
+    }, []);
+    const handleEnablePush = async () => {
+        triggerSoftHaptic();
+        const result = await subscribeToWebPush(roomState.code, 'anak');
+        if (result.ok) {
+            setPushStatus('enabled');
+            setPushNote('Nada ketukan lembut dari Ibu sudah aktif!');
+        }
+        else {
+            setPushStatus('info');
+            setPushNote(result.reason || 'Sinyal layar langsung tetap aktif.');
+        }
+    };
+    const handleAdvanceToBeralih = () => {
+        if (!roomState.code)
+            return;
+        getSocket().emit('phase:beralih', { code: roomState.code });
+    };
+    const handleRequestNego = () => {
+        if (!roomState.code || roomState.negoUsed || !roomState.settings.negoAllowed)
+            return;
+        getSocket().emit('ketuk:nego', { code: roomState.code });
+    };
+    const streamStoryForObject = async (objectName, photoUrl) => {
+        setCapturedPhoto(photoUrl);
+        setActiveObjectName(objectName);
+        setFallbackSheetOpen(false);
+        setStreamStoryText('');
+        setStreamQuestion('');
+        setIsStreaming(true);
+        let fullRaw = '';
+        try {
+            const res = await fetch('/api/story', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ objectName }),
+            });
+            if (res.body) {
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder();
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done)
+                        break;
+                    fullRaw += decoder.decode(value, { stream: true });
+                    const parsed = parseStoryAndQuestion(fullRaw, objectName);
+                    setStreamStoryText(parsed.storyText);
+                    if (fullRaw.search(/PERTANYAAN\s*:/i) !== -1) {
+                        setStreamQuestion(parsed.chatQuestion);
+                    }
+                }
+            }
+        }
+        catch {
+            // Silent fallback
+        }
+        const finalParsed = fullRaw.trim()
+            ? parseStoryAndQuestion(fullRaw, objectName)
+            : buildDummyStoryForCategory(objectName);
+        setStreamStoryText(finalParsed.storyText);
+        setStreamQuestion(finalParsed.chatQuestion);
+        setIsStreaming(false);
+        if (roomState.code) {
+            getSocket().emit('story:preview', {
+                code: roomState.code,
+                objectName,
+                photoDataUrl: photoUrl,
+                storyText: finalParsed.storyText,
+                chatQuestion: finalParsed.chatQuestion,
+            });
+        }
+    };
+    const handleShutterClick = async () => {
+        triggerSoftHaptic(18);
+        let snapshotUrl = '/images/step_03_beralih.png';
+        let detectionSource = null;
+        if (cameraReady && videoRef.current && videoRef.current.videoWidth > 0) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 480;
+            canvas.height =
+                Math.round((videoRef.current.videoHeight / videoRef.current.videoWidth) * 480) || 640;
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+                ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+                snapshotUrl = canvas.toDataURL('image/jpeg', 0.8);
+                detectionSource = canvas;
+            }
+        }
+        stopCamera();
+        setCapturedPhoto(snapshotUrl);
+        if (detectionSource && roomState.settings.localDetectionEnabled) {
+            const result = await detectDominantObject(detectionSource);
+            if (result.detected && result.label) {
+                await streamStoryForObject(result.label, snapshotUrl);
+                return;
+            }
+        }
+        setFallbackSheetOpen(true);
+    };
+    const handleUploadPhoto = (file) => {
+        if (!file)
+            return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const dataUrl = String(reader.result || '');
+            const img = new Image();
+            img.onload = async () => {
+                setCapturedPhoto(dataUrl);
+                if (roomState.settings.localDetectionEnabled) {
+                    const result = await detectDominantObject(img);
+                    if (result.detected && result.label) {
+                        await streamStoryForObject(result.label, dataUrl);
+                        return;
+                    }
+                }
+                setFallbackSheetOpen(true);
+            };
+            img.onerror = () => {
+                setCapturedPhoto(dataUrl);
+                setFallbackSheetOpen(true);
+            };
+            img.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+    };
+    const handleSelectFallbackCategory = async (category) => {
+        triggerSoftHaptic();
+        const chosen = customObjectName.trim() || category;
+        await streamStoryForObject(chosen, capturedPhoto || '/images/step_03_beralih.png');
+    };
+    const handleSaveToMemoryBook = async () => {
+        if (!roomState.code || !activeObjectName || !streamStoryText)
+            return;
+        triggerSoftHaptic(16);
+        setSavingMemory(true);
+        const payload = {
+            id: `story-${Date.now()}`,
+            roomCode: roomState.code,
+            objectName: activeObjectName,
+            photoDataUrl: capturedPhoto || '/images/step_04_simpan.png',
+            storyText: streamStoryText,
+            chatQuestion: streamQuestion ||
+                `Hal seru apa tentang ${activeObjectName.toLowerCase()} yang pengin diceritakan ke Ibu?`,
+            createdAt: new Date().toISOString(),
+        };
+        try {
+            const res = await fetch('/api/memories', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            if (res.ok) {
+                const data = (await res.json());
+                if (Array.isArray(data.memories)) {
+                    setPersistedMemories(data.memories);
+                }
+            }
+        }
+        catch {
+            // Proceed smoothly even if offline
+        }
+        getSocket().emit('story:synced', {
+            code: roomState.code,
+            objectName: payload.objectName,
+            photoDataUrl: payload.photoDataUrl,
+            storyText: payload.storyText,
+            chatQuestion: payload.chatQuestion,
+        });
+        setSavingMemory(false);
+    };
+    const handleFinishSession = () => {
+        if (roomState.code) {
+            getSocket().emit('room:reset', { code: roomState.code, keepPaired: true });
+        }
+        if (!embedded) {
+            router.push('/app?skipSplash=1');
+        }
+    };
+    const isDark = roomState.darkModeActive || roomState.phase === 'emergency_dark';
+    const combinedMemories = (() => {
+        const map = new Map();
+        for (const m of roomState.memories)
+            map.set(m.id, m);
+        for (const m of persistedMemories) {
+            if (!map.has(m.id))
+                map.set(m.id, m);
+        }
+        return Array.from(map.values()).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    })();
+    if (isDark) {
+        return (<MobileAppShell embedded={embedded} darkSurface surfaceClassName="bg-on-surface">
+        <DarkModeView acked={roomState.darkAcked} onAcknowledge={() => {
+                if (roomState.code) {
+                    getSocket().emit('emergency:ack', { code: roomState.code });
+                }
+            }}/>
+      </MobileAppShell>);
+    }
+    if (roomState.phase === 'pairing' || !roomState.anakConnected) {
+        return (<MobileAppShell embedded={embedded} surfaceClassName="bg-surface">
+        <AnakPairingView digits={digits} joining={joining} error={joinError} embedded={embedded} onDigitPress={handleDigitPress} onBackspace={handleBackspace} onClear={handleClearDigits} onSubmit={() => submitJoinCode(digits.join(''))}/>
+      </MobileAppShell>);
+    }
+    if (roomState.phase === 'connected' ||
+        roomState.phase === 'ketuk' ||
+        roomState.phase === 'nego' ||
+        roomState.phase === 'reda') {
+        return (<MobileAppShell embedded={embedded} surfaceClassName="bg-mint-meadow-tint">
+        <AnakRedaView phase={roomState.phase} roomCode={roomState.code} parentNote={roomState.parentNote} negoAllowed={roomState.settings.negoAllowed} negoUsed={roomState.negoUsed} negoRemainingSec={roomState.negoRemainingSec} redaRemainingSec={roomState.redaRemainingSec} pushStatus={pushStatus} pushNote={pushNote} canvasRef={canvasRef} onEnablePush={handleEnablePush} onAdvanceToBeralih={handleAdvanceToBeralih} onRequestNego={handleRequestNego}/>
+      </MobileAppShell>);
+    }
+    if (roomState.phase === 'beralih') {
+        return (<MobileAppShell embedded={embedded} surfaceClassName="bg-sky-blue-tint">
+        <AnakBeralihView cameraReady={cameraReady} cameraUnavailable={cameraUnavailable} localDetectionEnabled={roomState.settings.localDetectionEnabled} capturedPhoto={capturedPhoto} activeObjectName={activeObjectName} streamStoryText={streamStoryText} streamQuestion={streamQuestion} isStreaming={isStreaming} savingMemory={savingMemory} fallbackSheetOpen={fallbackSheetOpen} customObjectName={customObjectName} videoRef={videoRef} fileInputRef={fileInputRef} onShutterClick={handleShutterClick} onUploadPhoto={handleUploadPhoto} onOpenFallback={() => setFallbackSheetOpen(true)} onCloseFallback={() => setFallbackSheetOpen(false)} onCustomObjectNameChange={setCustomObjectName} onSelectCategory={handleSelectFallbackCategory} onSaveMemory={handleSaveToMemoryBook}/>
+      </MobileAppShell>);
+    }
+    return (<MobileAppShell embedded={embedded} surfaceClassName="bg-surface">
+      <ScrapbookGallery memories={combinedMemories} redaDurationMin={roomState.settings.redaDurationMin} eyebrow="Fase Simpan" title="Hebat, layar selesai tenang!" subtitle="Kenangan hari ini tersimpan rapi di perangkat." primaryActionLabel="Tutup Layar & Main Nyata" onPrimaryAction={handleFinishSession}/>
+    </MobileAppShell>);
+}
