@@ -61,28 +61,28 @@ export default function SimulasiPage() {
 
   return (
     <div
-      className="min-h-screen flex flex-col text-text-primary"
+      className="min-h-screen flex flex-col text-on-surface font-body"
       style={{
-        backgroundColor: '#F2F6F4',
-        backgroundImage: 'radial-gradient(#C8D5CE 1px, transparent 1px)',
+        backgroundColor: '#F7F8FA',
+        backgroundImage: 'radial-gradient(#D5DDD9 1px, transparent 1px)',
         backgroundSize: '20px 20px',
       }}
     >
       {/* Thin Top Judge Bar */}
-      <header className="h-16 bg-surface-card border-b border-border-soft px-4 md:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
+      <header className="h-16 bg-surface border-b border-on-surface/10 px-4 md:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
         <div className="flex items-center gap-3">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-full overflow-hidden bg-surface-base flex items-center justify-center">
+          <Link href="/app?skipSplash=1" className="flex items-center gap-2">
+            <div className="w-9 h-9 rounded-full overflow-hidden bg-surface flex items-center justify-center">
               <img
                 src="/images/logo-slonest.jpg"
                 alt="Slonest"
-                className="w-full h-full object-cover scale-[2.15] translate-y-1 mix-blend-multiply"
+                className="w-full h-full object-cover scale-[1.7] translate-y-1 mix-blend-multiply"
               />
             </div>
-            <span className="font-display text-xl font-extrabold text-text-primary">Slonest</span>
+            <span className="font-headline text-xl font-bold text-on-surface">Slonest</span>
           </Link>
-          <span className="hidden sm:inline-flex rounded-full bg-surface-sky px-3 py-1 font-sans text-xs font-semibold text-text-primary">
-            Mode Simulasi 2 Layar
+          <span className="hidden sm:inline-flex rounded-full bg-mint-meadow-tint px-3 py-1 font-body text-label-sm text-on-mint-meadow-tint">
+            Simulasi 2 Layar
           </span>
         </div>
 
@@ -93,16 +93,16 @@ export default function SimulasiPage() {
             return (
               <div key={step.id} className="flex items-center gap-1.5">
                 <span
-                  className={`rounded-full px-3.5 py-1 font-sans text-xs font-bold transition-colors ${
+                  className={`rounded-full px-3.5 py-1 font-body text-label-sm transition-colors ${
                     isActive
-                      ? 'bg-accent-tenang text-white'
-                      : 'bg-surface-base text-text-secondary border border-border-soft'
+                      ? 'bg-sage-green text-white'
+                      : 'bg-surface-soft text-on-surface-muted border border-on-surface/10'
                   }`}
                 >
                   {step.label}
                 </span>
                 {idx < PHASE_STEPS.length - 1 ? (
-                  <span className="text-text-muted text-xs" aria-hidden="true">
+                  <span className="text-on-surface-muted text-xs" aria-hidden="true">
                     →
                   </span>
                 ) : null}
@@ -115,14 +115,14 @@ export default function SimulasiPage() {
           <button
             type="button"
             onClick={handleAutoPair}
-            className="rounded-2xl bg-accent-tenang text-white px-3.5 py-2 font-sans text-xs font-bold hover:opacity-95 active:scale-95 transition-all"
+            className="rounded-full bg-sage-green text-white px-4 py-2 font-headline text-label-sm hover:opacity-95 active:scale-95 transition-all"
           >
             Pasangkan Otomatis
           </button>
           <button
             type="button"
             onClick={handleResetSession}
-            className="rounded-2xl bg-surface-base border border-border-soft text-text-secondary px-3.5 py-2 font-sans text-xs font-semibold hover:text-text-primary active:scale-95 transition-all"
+            className="rounded-full bg-surface border border-on-surface/15 text-on-surface-muted px-4 py-2 font-body text-label-sm hover:text-on-surface active:scale-95 transition-all"
           >
             Reset Sesi
           </button>
@@ -134,10 +134,10 @@ export default function SimulasiPage() {
         <button
           type="button"
           onClick={() => setActiveMobileTab('ibu')}
-          className={`rounded-full px-4 py-2 font-sans text-sm font-semibold ${
+          className={`rounded-full px-4 py-2 font-headline text-label-lg ${
             activeMobileTab === 'ibu'
-              ? 'bg-accent-ketuk text-white'
-              : 'bg-surface-card text-text-secondary border border-border-soft'
+              ? 'bg-warm-coral text-white'
+              : 'bg-surface text-on-surface-muted border border-on-surface/10'
           }`}
         >
           Layar Ibu
@@ -145,10 +145,10 @@ export default function SimulasiPage() {
         <button
           type="button"
           onClick={() => setActiveMobileTab('anak')}
-          className={`rounded-full px-4 py-2 font-sans text-sm font-semibold ${
+          className={`rounded-full px-4 py-2 font-headline text-label-lg ${
             activeMobileTab === 'anak'
-              ? 'bg-accent-tenang text-white'
-              : 'bg-surface-card text-text-secondary border border-border-soft'
+              ? 'bg-sage-green text-white'
+              : 'bg-surface text-on-surface-muted border border-on-surface/10'
           }`}
         >
           Layar Anak
@@ -163,13 +163,13 @@ export default function SimulasiPage() {
             activeMobileTab === 'ibu' ? 'flex' : 'hidden lg:flex'
           }`}
         >
-          <div className="inline-flex items-center gap-2 rounded-full bg-surface-card border border-border-soft px-4 py-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-accent-ketuk" aria-hidden="true" />
-            <span className="font-sans text-xs font-bold text-text-primary">Layar Ibu (/ibu)</span>
+          <div className="inline-flex items-center gap-2 rounded-full bg-surface border border-on-surface/10 px-4 py-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-warm-coral" aria-hidden="true" />
+            <span className="font-body text-label-sm text-on-surface">Layar Ibu (/ibu)</span>
           </div>
-          <div className="w-[360px] h-[740px] rounded-[40px] border-[8px] border-text-primary bg-surface-base overflow-hidden shadow-2xl relative flex flex-col">
-            <div className="w-24 h-4 rounded-b-2xl bg-text-primary mx-auto shrink-0" aria-hidden="true" />
-            <div className="flex-1 overflow-hidden">
+          <div className="w-[375px] h-[760px] rounded-[40px] border-[8px] border-on-surface bg-surface overflow-hidden shadow-2xl relative flex flex-col">
+            <div className="w-24 h-4 rounded-b-2xl bg-on-surface mx-auto shrink-0" aria-hidden="true" />
+            <div className="flex-1 overflow-hidden flex flex-col">
               <IbuScreen embedded externalCode={simCode} onStateChange={handleStateChange} />
             </div>
           </div>
@@ -177,11 +177,11 @@ export default function SimulasiPage() {
 
         {/* Center Sync Pill */}
         <div className="hidden lg:flex flex-col items-center justify-center gap-2 px-1">
-          <div className="w-12 border-t-2 border-dashed border-text-muted/60" aria-hidden="true" />
-          <span className="rounded-full bg-surface-card border border-border-soft px-3.5 py-1.5 font-sans text-xs font-semibold text-text-primary whitespace-nowrap shadow-calm">
+          <div className="w-12 border-t-2 border-dashed border-on-surface/25" aria-hidden="true" />
+          <span className="rounded-full bg-surface border border-on-surface/10 px-3.5 py-1.5 font-body text-label-sm text-on-surface whitespace-nowrap shadow-sm">
             {lastEventLabel}
           </span>
-          <div className="w-12 border-t-2 border-dashed border-text-muted/60" aria-hidden="true" />
+          <div className="w-12 border-t-2 border-dashed border-on-surface/25" aria-hidden="true" />
         </div>
 
         {/* Right: Layar Anak */}
@@ -190,13 +190,13 @@ export default function SimulasiPage() {
             activeMobileTab === 'anak' ? 'flex' : 'hidden lg:flex'
           }`}
         >
-          <div className="inline-flex items-center gap-2 rounded-full bg-surface-card border border-border-soft px-4 py-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-accent-tenang" aria-hidden="true" />
-            <span className="font-sans text-xs font-bold text-text-primary">Layar Anak (/anak)</span>
+          <div className="inline-flex items-center gap-2 rounded-full bg-surface border border-on-surface/10 px-4 py-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-mint-meadow" aria-hidden="true" />
+            <span className="font-body text-label-sm text-on-surface">Layar Anak (/anak)</span>
           </div>
-          <div className="w-[360px] h-[740px] rounded-[40px] border-[8px] border-text-primary bg-surface-base overflow-hidden shadow-2xl relative flex flex-col">
-            <div className="w-24 h-4 rounded-b-2xl bg-text-primary mx-auto shrink-0" aria-hidden="true" />
-            <div className="flex-1 overflow-hidden">
+          <div className="w-[375px] h-[760px] rounded-[40px] border-[8px] border-on-surface bg-surface overflow-hidden shadow-2xl relative flex flex-col">
+            <div className="w-24 h-4 rounded-b-2xl bg-on-surface mx-auto shrink-0" aria-hidden="true" />
+            <div className="flex-1 overflow-hidden flex flex-col">
               <AnakScreen embedded externalCode={autoPairedCode} onStateChange={handleStateChange} />
             </div>
           </div>
