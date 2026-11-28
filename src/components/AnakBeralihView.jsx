@@ -1,18 +1,17 @@
 'use client';
 import { triggerSoftHaptic } from '@/lib/haptics';
 const FALLBACK_CHIPS = ['Boneka', 'Buku', 'Tanaman', 'Benda Lucu'];
-export function AnakBeralihView({ cameraReady, cameraUnavailable, localDetectionEnabled, capturedPhoto, activeObjectName, streamStoryText, streamQuestion, isStreaming, savingMemory, fallbackSheetOpen, customObjectName, videoRef, fileInputRef, onShutterClick, onUploadPhoto, onOpenFallback, onCloseFallback, onCustomObjectNameChange, onSelectCategory, onSaveMemory, }) {
+export function AnakBeralihView({ cameraReady, cameraUnavailable, localDetectionEnabled, capturedPhoto, activeObjectName, streamStoryText, streamQuestion, isStreaming, savingMemory, fallbackSheetOpen, customObjectName, videoRef, fileInputRef, onBackToReda, onBackToCamera, onShutterClick, onUploadPhoto, onOpenFallback, onCloseFallback, onCustomObjectNameChange, onSelectCategory, onSaveMemory, }) {
     // Cerita Mini Screen (Stitch 13)
     if (activeObjectName) {
         return (<div className="relative flex-1 bg-sky-blue-tint text-on-sky-blue-tint flex flex-col justify-between px-gutter-lg py-8 gap-gutter-md overflow-hidden animate-screen-enter">
-        <header className="flex items-center justify-between min-h-[36px] shrink-0">
-          <button type="button" onClick={() => {
-                triggerSoftHaptic();
-                onOpenFallback();
-            }} aria-label="Ganti nama benda" className="rounded-full bg-surface/75 px-3 py-1 font-body text-label-sm text-on-sky-blue-tint hover:bg-surface transition-colors">
+        <header className="flex items-center justify-between min-h-[40px] shrink-0">
+          <button type="button" onClick={() => { triggerSoftHaptic(); onBackToCamera?.(); }} aria-label="Kembali ke Foto Benda" className="w-10 h-10 -ml-2 rounded-full inline-flex items-center justify-center text-on-surface hover:bg-surface/60 transition-colors duration-state-change">
+            <span className="material-symbols-outlined text-headline-sm" aria-hidden="true">chevron_left</span>
+          </button>
+          <button type="button" onClick={() => { triggerSoftHaptic(); onOpenFallback(); }} aria-label="Ganti nama benda" className="rounded-full bg-surface/75 px-3 py-1 font-body text-label-sm text-on-sky-blue-tint hover:bg-surface transition-colors">
             Ganti Benda
           </button>
-          <span className="font-body text-label-sm text-on-sky-blue-tint">Tersinkron ke Ibu</span>
         </header>
 
         <main className="flex-1 flex flex-col items-center justify-center gap-gutter-md py-1 overflow-y-auto">
@@ -53,11 +52,10 @@ export function AnakBeralihView({ cameraReady, cameraUnavailable, localDetection
     }
     // Foto Benda Camera Viewfinder (Stitch 11)
     return (<div className="relative flex-1 bg-sky-blue-tint text-on-sky-blue-tint flex flex-col justify-between px-gutter-lg py-8 gap-gutter-md overflow-hidden animate-screen-enter">
-      <header className="flex items-center justify-between min-h-[36px]">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-surface/75 px-3 py-1 font-body text-label-sm text-on-sky-blue-tint">
-          <span className="w-2 h-2 rounded-full bg-mint-meadow" aria-hidden="true"/>
-          <span>{localDetectionEnabled ? 'Deteksi Lokal Siap' : 'Pilih Benda Nyata'}</span>
-        </span>
+      <header className="flex items-center justify-between min-h-[40px] shrink-0">
+        <button type="button" onClick={() => { triggerSoftHaptic(); onBackToReda?.(); }} aria-label="Kembali ke Fase Reda" className="w-10 h-10 -ml-2 rounded-full inline-flex items-center justify-center text-on-surface hover:bg-surface/60 transition-colors duration-state-change">
+          <span className="material-symbols-outlined text-headline-sm" aria-hidden="true">chevron_left</span>
+        </button>
       </header>
 
       <main className="flex-1 flex flex-col items-center justify-center text-center gap-gutter-md py-gutter-xs min-h-0">
