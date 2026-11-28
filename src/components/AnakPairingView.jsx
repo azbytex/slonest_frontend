@@ -41,7 +41,7 @@ export function AnakPairingView({ digits, joining, error, embedded = false, onDi
       <main className="flex-1 flex flex-col items-center justify-between text-center gap-gutter-md py-gutter-xs">
         <div className="flex flex-col items-center gap-gutter-xs">
           <div className="w-20 h-20 rounded-full bg-surface overflow-hidden flex items-center justify-center p-1">
-            <img src="/images/logo-slonest.jpg" alt="Maskot Kungkang Slonest" className="w-full h-full object-cover scale-[1.7] translate-y-1 mix-blend-multiply"/>
+            <img src="/images/sloth_nest_avatar.png" alt="Maskot Kungkang Slonest" className="w-full h-full object-cover scale-[1.05] mix-blend-multiply"/>
           </div>
           <h1 className="font-headline text-headline-lg-mobile text-on-surface">
             Masuk Layar Anak

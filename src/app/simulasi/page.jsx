@@ -63,7 +63,7 @@ export default function SimulasiPage() {
         <div className="flex items-center gap-3">
           <Link href="/app?skipSplash=1" className="flex items-center gap-2">
             <div className="w-9 h-9 rounded-full overflow-hidden bg-surface flex items-center justify-center">
-              <img src="/images/logo-slonest.jpg" alt="Slonest" className="w-full h-full object-cover scale-[1.7] translate-y-1 mix-blend-multiply"/>
+              <img src="/images/sloth_nest_avatar.png" alt="Slonest" className="w-full h-full object-cover scale-[1.05] mix-blend-multiply"/>
             </div>
             <span className="font-headline text-xl font-bold text-on-surface">Slonest</span>
           </Link>
