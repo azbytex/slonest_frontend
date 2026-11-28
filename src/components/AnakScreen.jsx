@@ -37,6 +37,10 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
     const streamRef = useRef(null);
     const fileInputRef = useRef(null);
     const prevPhaseRef = useRef('pairing');
+    const onStateChangeRef = useRef(onStateChange);
+    onStateChangeRef.current = onStateChange;
+    const socketChannel = embedded ? 'anak-sim' : 'default';
+    const storageKey = embedded ? 'slonest_sim_anak_code' : 'slonest_anak_code';
     const [joinError, setJoinError] = useState(null);
     const [joining, setJoining] = useState(false);
     const [pushStatus, setPushStatus] = useState('idle');
@@ -104,7 +108,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         }
         setJoining(true);
         setJoinError(null);
-        getSocket().emit('room:join', { code, role: 'anak' }, (res) => {
+        getSocket(socketChannel).emit('room:join', { code, role: 'anak' }, (res) => {
             setJoining(false);
             if (!res.ok || !res.state) {
                 setJoinError(res.error || 'Kode belum cocok, coba cek lagi ya.');
@@ -112,14 +116,14 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
             }
             triggerSoftHaptic(15);
             if (!embedded)
-                window.sessionStorage.setItem('slonest_anak_code', code);
+                window.sessionStorage.setItem(storageKey, code);
             setRoomState(res.state);
             onStateChange?.(res.state);
         });
     }, [embedded, onStateChange]);
     useEffect(() => {
         refreshPersistedMemories();
-        const socket = getSocket();
+        const socket = getSocket(socketChannel);
         const handleState = (next) => {
             if (next.phase === 'ketuk' && prevPhaseRef.current !== 'ketuk') {
                 playGentleChime();
@@ -135,12 +139,16 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
                 setFallbackSheetOpen(false);
                 setCustomObjectName('');
             }
+            if (next.phase === 'pairing' && !next.anakConnected && next.lastEvent === 'room:reset') {
+                setDigits(['', '', '', '']);
+                window.sessionStorage.removeItem(storageKey);
+            }
             if (next.phase === 'simpan') {
                 refreshPersistedMemories();
             }
             prevPhaseRef.current = next.phase;
             setRoomState(next);
-            onStateChange?.(next);
+            onStateChangeRef.current?.(next);
         };
         const handleNegoTick = ({ remainingSec }) => {
             setRoomState((prev) => ({ ...prev, negoRemainingSec: remainingSec }));
@@ -151,21 +159,13 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         socket.on('room:state', handleState);
         socket.on('nego:tick', handleNegoTick);
         socket.on('reda:tick', handleRedaTick);
-        if (externalCode && /^\d{4}$/.test(externalCode)) {
-            socket.emit('room:join', { code: externalCode, role: 'anak' }, (res) => {
+        const savedCode = window.sessionStorage.getItem(storageKey);
+        if (!externalCode && savedCode && /^\d{4}$/.test(savedCode)) {
+            setDigits(savedCode.split(''));
+            socket.emit('room:sync', { code: savedCode, role: 'anak' }, (res) => {
                 if (res.ok && res.state)
                     handleState(res.state);
             });
-        }
-        else {
-            const savedCode = !embedded ? window.sessionStorage.getItem('slonest_anak_code') : null;
-            if (savedCode && /^\d{4}$/.test(savedCode)) {
-                setDigits(savedCode.split(''));
-                socket.emit('room:sync', { code: savedCode, role: 'anak' }, (res) => {
-                    if (res.ok && res.state)
-                        handleState(res.state);
-                });
-            }
         }
         return () => {
             socket.off('room:state', handleState);
@@ -173,7 +173,22 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
             socket.off('reda:tick', handleRedaTick);
             stopCamera();
         };
-    }, [embedded, externalCode, onStateChange, refreshPersistedMemories, stopCamera]);
+    }, [socketChannel, storageKey, refreshPersistedMemories, stopCamera]);
+
+    useEffect(() => {
+        if (!externalCode || !/^\d{4}$/.test(externalCode))
+            return;
+        const socket = getSocket(socketChannel);
+        setDigits(externalCode.split(''));
+        window.sessionStorage.setItem(storageKey, externalCode);
+        socket.emit('room:join', { code: externalCode, role: 'anak' }, (res) => {
+            if (res.ok && res.state) {
+                prevPhaseRef.current = res.state.phase;
+                setRoomState(res.state);
+                onStateChangeRef.current?.(res.state);
+            }
+        });
+    }, [externalCode, socketChannel, storageKey]);
     // Fase 2 (Reda): Silent YOLOv8n preload + interactive calm leaf/ripple canvas
     useEffect(() => {
         if (roomState.phase !== 'reda')
@@ -343,12 +358,12 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
     const handleAdvanceToBeralih = () => {
         if (!roomState.code)
             return;
-        getSocket().emit('phase:beralih', { code: roomState.code });
+        getSocket(socketChannel).emit('phase:beralih', { code: roomState.code });
     };
     const handleRequestNego = () => {
         if (!roomState.code || roomState.negoUsed || !roomState.settings.negoAllowed)
             return;
-        getSocket().emit('ketuk:nego', { code: roomState.code });
+        getSocket(socketChannel).emit('ketuk:nego', { code: roomState.code });
     };
     const streamStoryForObject = async (objectName, photoUrl) => {
         setCapturedPhoto(photoUrl);
@@ -390,7 +405,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         setStreamQuestion(finalParsed.chatQuestion);
         setIsStreaming(false);
         if (roomState.code) {
-            getSocket().emit('story:preview', {
+            getSocket(socketChannel).emit('story:preview', {
                 code: roomState.code,
                 objectName,
                 photoDataUrl: photoUrl,
@@ -496,7 +511,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         catch {
             // Proceed smoothly even if offline
         }
-        getSocket().emit('story:synced', {
+        getSocket(socketChannel).emit('story:synced', {
             code: roomState.code,
             objectName: payload.objectName,
             photoDataUrl: payload.photoDataUrl,
@@ -508,19 +523,19 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
     const handleBackFromReda = () => {
         if (!roomState.code) return;
         if (roomState.phase === 'reda') {
-            getSocket().emit('phase:ketuk', { code: roomState.code, message: roomState.parentNote });
+            getSocket(socketChannel).emit('phase:ketuk', { code: roomState.code, message: roomState.parentNote });
             return;
         }
         if (roomState.phase === 'ketuk' || roomState.phase === 'nego') {
-            getSocket().emit('room:reset', { code: roomState.code, keepPaired: true });
+            getSocket(socketChannel).emit('room:reset', { code: roomState.code, keepPaired: true });
             return;
         }
-        getSocket().emit('room:reset', { code: roomState.code, keepPaired: false });
+        getSocket(socketChannel).emit('room:reset', { code: roomState.code, keepPaired: false });
     };
     const handleBackToReda = () => {
         stopCamera();
         if (roomState.code) {
-            getSocket().emit('phase:reda', { code: roomState.code });
+            getSocket(socketChannel).emit('phase:reda', { code: roomState.code });
         }
     };
     const handleBackToCamera = () => {
@@ -532,12 +547,12 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
     };
     const handleBackFromSimpan = () => {
         if (roomState.code) {
-            getSocket().emit('phase:beralih', { code: roomState.code });
+            getSocket(socketChannel).emit('phase:beralih', { code: roomState.code });
         }
     };
     const handleFinishSession = () => {
         if (roomState.code) {
-            getSocket().emit('room:reset', { code: roomState.code, keepPaired: true });
+            getSocket(socketChannel).emit('room:reset', { code: roomState.code, keepPaired: true });
         }
         if (!embedded) {
             router.push('/app?skipSplash=1');
@@ -558,7 +573,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         return (<MobileAppShell embedded={embedded} darkSurface surfaceClassName="bg-on-surface">
         <DarkModeView acked={roomState.darkAcked} onAcknowledge={() => {
                 if (roomState.code) {
-                    getSocket().emit('emergency:ack', { code: roomState.code });
+                    getSocket(socketChannel).emit('emergency:ack', { code: roomState.code });
                 }
             }}/>
       </MobileAppShell>);
