@@ -1,0 +1,235 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --surface-base: #f9faf8;
+  --surface-card: #ffffff;
+  --surface-sky: #dceef8;
+  --accent-ketuk: #e66e45;
+  --accent-ketuk-hover: #d45d35;
+  --accent-tenang: #5e9a7a;
+  --accent-tenang-soft: #dff0e5;
+  --text-primary: #1f2933;
+  --text-secondary: #52606d;
+  --text-muted: #8294a5;
+  --border-soft: #e4eae6;
+  --emergency-dark: #121518;
+  --emergency-surface: #1e242b;
+  --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--surface-base);
+  color: var(--text-primary);
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-shell-lock {
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+@keyframes screen-fade-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bottom-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-screen-enter {
+  animation: screen-fade-enter 500ms var(--ease-calm) both;
+}
+
+.animate-bottom-sheet {
+  animation: bottom-sheet-up 450ms var(--ease-calm) both;
+}
+
+/* Landing Page & Calm Mascot Motion */
+@keyframes sloth-sway {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(3deg);
+  }
+}
+
+@keyframes sloth-peek {
+  0%,
+  100% {
+    transform: translateY(5px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes sloth-hang-swing {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-5deg);
+  }
+  50% {
+    transform: translateY(5px) rotate(5deg);
+  }
+}
+
+@keyframes sloth-blink-overlay {
+  0%,
+  52%,
+  62%,
+  70%,
+  78%,
+  100% {
+    opacity: 1;
+  }
+  54%,
+  60% {
+    opacity: 0;
+  }
+  72%,
+  76% {
+    opacity: 0;
+  }
+}
+
+@keyframes sloth-bento-breathe {
+  0%,
+  100% {
+    transform: scale(1) translateY(0px);
+  }
+  50% {
+    transform: scale(1.035, 1.05) translateY(-2px);
+  }
+}
+
+@keyframes sloth-bento-peek {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(2deg);
+  }
+}
+
+@keyframes calm-breathe {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.78;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes calm-pulse-dot {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 0.45;
+  }
+}
+
+.animate-sloth-sway {
+  animation: sloth-sway 2.6s ease-in-out infinite;
+  transform-origin: bottom center;
+  will-change: transform;
+}
+
+.animate-sloth-peek {
+  animation: sloth-peek 2.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-sloth-hang {
+  animation: sloth-hang-swing 2.6s ease-in-out infinite;
+  transform-origin: top center;
+  will-change: transform;
+}
+
+.animate-sloth-blink-overlay {
+  animation: sloth-blink-overlay 2.6s steps(1, end) infinite;
+  will-change: opacity;
+}
+
+.animate-bento-breathe {
+  animation: sloth-bento-breathe 3.6s ease-in-out infinite;
+  transform-origin: bottom center;
+  will-change: transform;
+}
+
+.animate-bento-peek {
+  animation: sloth-bento-peek 3.2s ease-in-out infinite;
+  transform-origin: bottom center;
+  will-change: transform;
+}
+
+.animate-calm-breathe {
+  animation: calm-breathe 5s var(--ease-calm) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-calm-dot {
+  animation: calm-pulse-dot 2.8s var(--ease-calm) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-screen-enter,
+  .animate-bottom-sheet,
+  .animate-sloth-sway,
+  .animate-sloth-peek,
+  .animate-sloth-hang,
+  .animate-sloth-blink-overlay,
+  .animate-bento-breathe,
+  .animate-bento-peek,
+  .animate-calm-breathe,
+  .animate-calm-dot {
+    animation: none;
+  }
+}
