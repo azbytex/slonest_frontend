@@ -5,6 +5,7 @@ const REQUIRED_ASSETS = [
   '/app',
   '/ibu',
   '/anak',
+  '/kenangan',
   '/simulasi',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
