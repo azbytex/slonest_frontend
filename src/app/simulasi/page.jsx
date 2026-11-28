@@ -23,31 +23,19 @@ export default function SimulasiPage() {
             setSimCode(next.code);
         }
     }, []);
-    useEffect(() => {
-        const socket = getSocket();
-        const onState = (next) => {
-            setLiveState(next);
-            if (next.code)
-                setSimCode(next.code);
-        };
-        socket.on('room:state', onState);
-        return () => {
-            socket.off('room:state', onState);
-        };
-    }, []);
-    const handleAutoPair = () => {
+const handleAutoPair = () => {
         if (!simCode)
             return;
         triggerSoftHaptic();
         setAutoPairedCode(simCode);
-        getSocket().emit('room:join', { code: simCode, role: 'anak' });
+        getSocket('anak-sim').emit('room:join', { code: simCode, role: 'anak' });
     };
     const handleResetSession = () => {
         if (!simCode)
             return;
         triggerSoftHaptic();
         setAutoPairedCode('');
-        getSocket().emit('room:reset', { code: simCode, keepPaired: false });
+        getSocket('ibu-sim').emit('room:reset', { code: simCode, keepPaired: false });
     };
     const currentPhase = liveState?.phase || 'pairing';
     const lastEventLabel = liveState?.lastEvent
