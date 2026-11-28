@@ -281,12 +281,11 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
                 return;
             }
             streamRef.current = stream;
+            if (videoRef.current) {
+                videoRef.current.srcObject = stream;
+                videoRef.current.play().catch(() => {});
+            }
             setCameraReady(true);
-            window.setTimeout(() => {
-                if (videoRef.current) {
-                    videoRef.current.srcObject = stream;
-                }
-            }, 50);
         })
             .catch(() => {
             if (!cancelled)
