@@ -1,92 +1,105 @@
 'use client';
 
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { MobileAppShell } from '@/components/MobileAppShell';
 import { InstallPwaButton } from '@/components/PwaPushRegistrar';
+import { SplashScreen } from '@/components/SplashScreen';
 import { triggerSoftHaptic } from '@/lib/haptics';
 
 export function RolePickerClient() {
+  const [showSplash, setShowSplash] = useState(true);
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('skipSplash') === '1') {
+        setShowSplash(false);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handleSplashDone = useCallback(() => {
+    setShowSplash(false);
+  }, []);
+
+  if (showSplash) {
+    return (
+      <MobileAppShell surfaceClassName="bg-mint-meadow-tint">
+        <SplashScreen onComplete={handleSplashDone} />
+      </MobileAppShell>
+    );
+  }
+
   return (
-    <MobileAppShell>
-      <div className="flex-1 flex flex-col justify-between p-6 overflow-hidden animate-screen-enter">
-        {/* Top Bar: Brand & Simulasi Shortcut */}
-        <div className="flex items-center justify-between min-h-[36px]">
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-full overflow-hidden bg-surface-card border border-border-soft flex items-center justify-center shrink-0">
-              <img
-                src="/images/logo-slonest.jpg"
-                alt="Logo Slonest"
-                className="w-full h-full object-cover scale-[2.15] translate-y-1 mix-blend-multiply"
-              />
-            </div>
-            <span className="font-display text-lg font-extrabold text-text-primary">Slonest</span>
-          </div>
+    <MobileAppShell surfaceClassName="bg-surface">
+      <div className="flex-1 bg-surface flex flex-col justify-between px-gutter-lg py-10 gap-gutter-lg overflow-hidden animate-screen-enter">
+        {/* Minimal Top Corner Link for Desktop Simulator Preview */}
+        <header className="flex items-center justify-between min-h-[36px]">
+          <Link
+            href="/"
+            aria-label="Kembali ke beranda"
+            className="w-10 h-10 -ml-2 rounded-full inline-flex items-center justify-center text-on-surface hover:bg-surface-soft transition-colors duration-state-change"
+          >
+            <span className="material-symbols-outlined text-headline-sm" aria-hidden="true">
+              chevron_left
+            </span>
+          </Link>
 
           <Link
             href="/simulasi"
             onClick={() => triggerSoftHaptic()}
-            className="inline-flex items-center gap-1 rounded-full bg-surface-card border border-border-soft px-3 py-1.5 font-sans text-xs font-semibold text-text-secondary hover:text-text-primary transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-full bg-surface-soft border border-on-surface/10 px-3 py-1.5 font-body text-label-sm text-on-surface-muted hover:text-on-surface transition-colors duration-state-change"
           >
-            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
               devices
             </span>
             <span>Simulasi 2 Layar</span>
           </Link>
-        </div>
+        </header>
 
-        {/* Upper-Middle: Mascot & Identity */}
-        <div className="flex flex-col items-center text-center gap-3 my-auto">
-          <div className="w-40 h-40 rounded-3xl bg-surface-sky flex items-center justify-center p-3">
+        {/* Centered Sloth Mascot & Title */}
+        <main className="flex-1 flex flex-col items-center justify-center text-center gap-gutter-md py-gutter-md">
+          <div className="w-48 h-48 rounded-full bg-surface overflow-hidden flex items-center justify-center p-2">
             <img
-              src="/images/sloth_waving_hero.webp"
-              alt="Kungkang Slonest menyapa"
-              className="w-32 h-auto object-contain"
+              src="/images/logo-slonest.jpg"
+              alt="Maskot Kungkang Slonest"
+              className="w-full h-full object-cover scale-[1.7] translate-y-2 mix-blend-multiply"
             />
           </div>
-          <div className="flex flex-col gap-1">
-            <h1 className="font-display text-2xl font-extrabold text-text-primary">
-              Pilih Peran di HP Ini
+
+          <div className="flex flex-col items-center gap-gutter-xs">
+            <h1 className="font-headline text-display-lg text-on-surface tracking-tight">
+              Slonest
             </h1>
-            <p className="font-sans text-xs font-medium text-text-secondary">
+            <p className="font-body text-body-md text-on-surface-muted text-pretty">
               Slow the scroll, bring out their best.
             </p>
           </div>
-        </div>
+        </main>
 
-        {/* Bottom Half (Thumb-Zone): Mode Ibu, Mode Anak & Install */}
-        <div className="flex flex-col gap-3 pb-1">
+        {/* Bottom Two Pill Buttons */}
+        <footer className="w-full flex flex-col gap-gutter-sm pb-2">
           <Link
             href="/ibu"
             onClick={() => triggerSoftHaptic(14)}
-            className="w-full h-16 rounded-2xl bg-accent-ketuk hover:bg-accent-ketuk-hover active:scale-[0.98] text-white px-5 flex items-center justify-between transition-all duration-500 ease-out"
+            className="w-full block rounded-full bg-sage-green text-white py-4 px-gutter-lg font-headline text-label-lg text-center transition-transform duration-state-change hover:scale-[1.01] active:scale-[0.98]"
           >
-            <div className="flex flex-col text-left">
-              <span className="font-display text-lg font-bold leading-tight">Mode Ibu</span>
-              <span className="font-sans text-xs text-white/85">Buat kode 4 digit &amp; kirim sinyal jeda</span>
-            </div>
-            <span className="material-symbols-outlined text-2xl" aria-hidden="true">
-              arrow_forward
-            </span>
+            Mulai sebagai Ibu
           </Link>
-
           <Link
             href="/anak"
             onClick={() => triggerSoftHaptic(14)}
-            className="w-full h-16 rounded-2xl bg-accent-tenang hover:opacity-95 active:scale-[0.98] text-white px-5 flex items-center justify-between transition-all duration-500 ease-out"
+            className="w-full block rounded-full bg-surface text-on-surface border border-on-surface/20 py-4 px-gutter-lg font-headline text-label-lg text-center transition-transform duration-state-change hover:bg-surface-soft active:scale-[0.98]"
           >
-            <div className="flex flex-col text-left">
-              <span className="font-display text-lg font-bold leading-tight">Mode Anak</span>
-              <span className="font-sans text-xs text-white/85">Masukkan PIN 4 angka dari HP Ibu</span>
-            </div>
-            <span className="material-symbols-outlined text-2xl" aria-hidden="true">
-              arrow_forward
-            </span>
+            Masuk Layar Anak
           </Link>
-
           <div className="pt-1">
             <InstallPwaButton />
           </div>
-        </div>
+        </footer>
       </div>
     </MobileAppShell>
   );
