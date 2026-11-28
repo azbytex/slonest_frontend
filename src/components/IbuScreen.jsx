@@ -72,7 +72,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
             if (next.phase === 'simpan') {
                 refreshPersistedMemories();
             }
-            if (next.anakConnected && !autoEnteredControlRef.current) {
+            if (next.anakConnected && (next.lastEvent === 'room:join' || !autoEnteredControlRef.current)) {
                 autoEnteredControlRef.current = true;
                 setView((prev) => (prev === 'pairing' ? 'control' : prev));
             }
@@ -360,7 +360,6 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
             stepLevel: 0,
         };
     })();
-    const activeStory = roomState.currentStory;
     return (<MobileAppShell embedded={embedded} surfaceClassName="bg-surface">
       <div className="flex-1 bg-surface flex flex-col justify-between px-gutter-lg py-7 gap-gutter-md overflow-hidden animate-screen-enter">
         {/* Top Bar (Chevron back to pairing + Buku & Settings) */}
@@ -456,17 +455,6 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
             <span className={`h-1.5 rounded-full transition-colors ${statusConfig.stepLevel >= 3 ? 'bg-sky-blue' : 'bg-on-surface/10'}`}/>
             <span className={`h-1.5 rounded-full transition-colors ${statusConfig.stepLevel >= 4 ? 'bg-sage-green' : 'bg-on-surface/10'}`}/>
           </div>
-
-          <button type="button" onClick={() => {
-            triggerSoftHaptic();
-            setView('scrapbook');
-        }} className="w-full mt-1 rounded-md bg-sky-blue-tint text-on-sky-blue-tint px-4 py-2.5 text-left hover:opacity-95 transition-opacity">
-            <p className="font-body text-label-sm line-clamp-2">
-              {activeStory
-            ? `Cerita Tersinkron (${activeStory.objectName}): ${activeStory.chatQuestion}`
-            : 'Cerita Tersinkron: Menunggu foto benda nyata anak untuk memunculkan pertanyaan obrolan.'}
-            </p>
-          </button>
         </footer>
       </div>
     </MobileAppShell>);
