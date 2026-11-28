@@ -6,11 +6,11 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'Slonest',
     description:
       'Jembatan transisi lembut dua layar untuk Ibu dan anak usia 6–12 tahun. Slow the scroll, bring out their best.',
-    start_url: '/',
+    start_url: '/app',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#F9FAF8',
-    theme_color: '#F9FAF8',
+    background_color: '#E4F7EE',
+    theme_color: '#5E9A7A',
     lang: 'id',
     icons: [
       {
