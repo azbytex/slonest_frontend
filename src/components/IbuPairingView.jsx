@@ -11,13 +11,6 @@ export function IbuPairingView({ code, anakConnected, copied, embedded = false, 
               chevron_left
             </span>
           </Link>) : (<span />)}
-
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-surface-soft border border-on-surface/10 px-3 py-1">
-          <span className={`w-2 h-2 rounded-full ${anakConnected ? 'bg-mint-meadow animate-calm-dot' : 'bg-on-surface-muted/50'}`} aria-hidden="true"/>
-          <span className="font-body text-label-sm text-on-surface-muted">
-            {anakConnected ? 'HP Anak Terhubung' : 'Menunggu HP Anak'}
-          </span>
-        </div>
       </header>
 
       {/* Main Content */}
