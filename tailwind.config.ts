@@ -24,7 +24,7 @@ const config: Config = {
         'emergency-dark': '#121518',
         'emergency-surface': '#1E242B',
 
-        // Landing Page Tokens (Stitch Slonest Montessori Paper-Cut)
+        // Stitch Project 13740167861345650656 Calm Montessori Tokens
         surface: '#FFFFFF',
         'surface-soft': '#F7F8FA',
         'on-surface': '#23272E',
@@ -45,13 +45,16 @@ const config: Config = {
         'on-butter-yellow': '#382A04',
         'butter-yellow-tint': '#FFF6D6',
         'on-butter-yellow-tint': '#423308',
+        'sage-green': '#5E9A7A',
+        'on-sage-green': '#062013',
       },
       fontFamily: {
-        display: ['var(--font-nunito)', '"Fredoka"', 'sans-serif'],
+        display: ['"Fredoka"', 'var(--font-nunito)', 'sans-serif'],
         headline: ['"Fredoka"', 'var(--font-nunito)', 'sans-serif'],
-        sans: ['var(--font-jakarta)', 'sans-serif'],
-        body: ['var(--font-jakarta)', 'sans-serif'],
-        story: ['var(--font-nunito)', 'sans-serif'],
+        sans: ['var(--font-jakarta)', '"Plus Jakarta Sans"', 'sans-serif'],
+        body: ['var(--font-jakarta)', '"Plus Jakarta Sans"', 'sans-serif'],
+        label: ['var(--font-jakarta)', '"Plus Jakarta Sans"', 'sans-serif'],
+        story: ['var(--font-jakarta)', '"Plus Jakarta Sans"', 'sans-serif'],
       },
       borderRadius: {
         sm: '12px',
