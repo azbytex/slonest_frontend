@@ -5,7 +5,7 @@ function formatCountdown(sec) {
     const s = sec % 60;
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
-export function AnakRedaView({ phase, roomCode, parentNote, negoAllowed, negoUsed, negoRemainingSec, redaRemainingSec, pushStatus, pushNote, canvasRef, onEnablePush, onAdvanceToBeralih, onRequestNego, }) {
+export function AnakRedaView({ phase, roomCode, parentNote, negoAllowed, negoUsed, negoRemainingSec, redaRemainingSec, pushStatus, pushNote, canvasRef, onBack, onEnablePush, onAdvanceToBeralih, onRequestNego, }) {
     const isStandby = phase === 'connected';
     const isNego = phase === 'nego';
     const displaySec = isNego ? negoRemainingSec : redaRemainingSec;
@@ -14,17 +14,14 @@ export function AnakRedaView({ phase, roomCode, parentNote, negoAllowed, negoUse
       {phase === 'reda' ? (<canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 w-full h-full touch-none pointer-events-auto z-0"/>) : null}
 
       {/* Minimal Top Bar */}
-      <header className="relative z-10 flex items-center justify-between min-h-[36px]">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-surface/75 px-3 py-1">
-          <span className="w-2 h-2 rounded-full bg-mint-meadow animate-calm-dot" aria-hidden="true"/>
-          <span className="font-body text-label-sm text-on-mint-meadow-tint tabular-nums">
-            Terhubung • #{roomCode}
-          </span>
-        </div>
+      <header className="relative z-10 flex items-center justify-between min-h-[40px]">
+        <button type="button" onClick={() => { triggerSoftHaptic(); onBack?.(); }} aria-label="Kembali ke tahap sebelumnya" className="w-10 h-10 -ml-2 rounded-full inline-flex items-center justify-center text-on-surface hover:bg-surface/60 transition-colors duration-state-change">
+          <span className="material-symbols-outlined text-headline-sm" aria-hidden="true">chevron_left</span>
+        </button>
 
         {isStandby ? (<button type="button" onClick={onEnablePush} className="rounded-full bg-surface/75 px-3 py-1 font-body text-label-sm text-on-mint-meadow-tint hover:bg-surface transition-colors">
             {pushStatus === 'enabled' ? 'Nada Aktif' : 'Aktifkan Nada'}
-          </button>) : null}
+          </button>) : (<span className="font-body text-label-sm text-on-mint-meadow-tint/80 tabular-nums">#{roomCode}</span>)}
       </header>
 
       {/* Center Calm Sloth + Timer Pill */}
