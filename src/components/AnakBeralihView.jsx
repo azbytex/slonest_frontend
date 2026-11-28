@@ -60,27 +60,28 @@ export function AnakBeralihView({ cameraReady, cameraUnavailable, localDetection
         </span>
       </header>
 
-      <main className="flex-1 flex flex-col items-center justify-center text-center gap-gutter-md py-gutter-xs">
-        <div className="flex flex-col items-center gap-gutter-xs">
+      <main className="flex-1 flex flex-col items-center justify-center text-center gap-gutter-md py-gutter-xs min-h-0">
+        <div className="flex flex-col items-center gap-gutter-xs shrink-0">
           <span className="font-body text-label-sm text-on-sky-blue-tint">Fase Beralih</span>
           <h1 className="font-headline text-headline-lg-mobile text-on-surface">
             Potret 1 benda di dekatmu!
           </h1>
-          <p className="font-body text-body-md text-on-sky-blue-tint max-w-xs">
+          <p className={`font-body text-body-md text-on-sky-blue-tint max-w-xs overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${cameraReady ? 'max-h-0 opacity-0' : 'max-h-20 opacity-100'}`}>
             Arahkan kamera ke benda nyata untuk membuat cerita mini bersama Ibu.
           </p>
         </div>
 
-        <div className="w-full rounded-xl bg-on-surface text-surface p-gutter-lg flex flex-col items-center gap-gutter-md">
-          {cameraReady ? (<div className="w-full h-44 rounded-md overflow-hidden bg-black/40">
-              <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover"/>
-            </div>) : (<div className="flex flex-col items-center gap-2">
+        <div className="w-full rounded-xl bg-on-surface text-surface p-gutter-lg flex flex-col items-center gap-gutter-md transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]">
+          <div className={`relative w-full rounded-md overflow-hidden flex items-center justify-center transition-[height,background-color] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${cameraReady ? 'h-[min(340px,42dvh)] bg-black/40' : 'h-40 bg-transparent'}`}>
+            <video ref={videoRef} autoPlay playsInline muted className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${cameraReady ? 'opacity-100 scale-100' : 'opacity-0 scale-105 pointer-events-none'}`}/>
+            <div className={`flex flex-col items-center gap-2 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${cameraReady ? 'opacity-0 scale-95 pointer-events-none' : 'opacity-100 scale-100'}`}>
               <img src="/images/step_03_beralih.png" alt="Pratinjau kamera lokal untuk memotret benda nyata" className="w-36 h-auto object-contain rounded-md bg-surface p-2"/>
               {cameraUnavailable ? (<button type="button" onClick={() => fileInputRef.current?.click()} className="rounded-full bg-surface/15 text-surface px-3 py-1 font-body text-label-sm">
                   Pilih Foto dari Perangkat
                 </button>) : null}
               <input ref={fileInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => onUploadPhoto(e.target.files?.[0])}/>
-            </div>)}
+            </div>
+          </div>
 
           {/* Quick Fallback Chips */}
           <div className="flex flex-wrap items-center justify-center gap-gutter-xs">
