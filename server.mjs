@@ -433,6 +433,9 @@ app.prepare().then(() => {
       clearNegoTimer(code);
       clearRedaTimer(code);
       const keepPaired = payload?.keepPaired !== false;
+      if (!keepPaired) {
+        room.anakConnected = false;
+      }
       room.phase = keepPaired && room.ibuConnected && room.anakConnected ? 'connected' : 'pairing';
       room.phaseBeforeDark = room.phase;
       room.darkModeActive = false;
