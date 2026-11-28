@@ -1,8 +1,7 @@
 'use client';
 import { triggerSoftHaptic } from '@/lib/haptics';
 const FALLBACK_CHIPS = ['Boneka', 'Buku', 'Tanaman', 'Benda Lucu'];
-export function AnakBeralihView({ cameraReady, cameraUnavailable, localDetectionEnabled, capturedPhoto, activeObjectName, streamStoryText, streamQuestion, isStreaming, savingMemory, fallbackSheetOpen, customObjectName, videoRef, fileInputRef, onBackToReda, onBackToCamera, onShutterClick, onUploadPhoto, onOpenFallback, onCloseFallback, onCustomObjectNameChange, onSelectCategory, onSaveMemory, }) {
-    // Cerita Mini Screen (Stitch 13)
+export function AnakBeralihView({ cameraReady, mirrorCamera, cameraUnavailable, localDetectionEnabled, capturedPhoto, activeObjectName, streamStoryText, streamQuestion, isStreaming, savingMemory, fallbackSheetOpen, customObjectName, videoRef, fileInputRef, onBackToReda, onBackToCamera, onShutterClick, onUploadPhoto, onOpenFallback, onCloseFallback, onCustomObjectNameChange, onSelectCategory, onSaveMemory, }) {
     if (activeObjectName) {
         return (<div className="relative flex-1 bg-sky-blue-tint text-on-sky-blue-tint flex flex-col justify-between px-gutter-lg py-8 gap-gutter-md overflow-hidden animate-screen-enter">
         <header className="flex items-center justify-between min-h-[40px] shrink-0">
@@ -71,7 +70,9 @@ export function AnakBeralihView({ cameraReady, cameraUnavailable, localDetection
 
         <div className="w-full rounded-xl bg-on-surface text-surface p-gutter-lg flex flex-col items-center gap-gutter-md transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]">
           <div className={`relative w-full rounded-md overflow-hidden flex items-center justify-center transition-[height,background-color] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${cameraReady ? 'h-[min(340px,42dvh)] bg-black/40' : 'h-40 bg-transparent'}`}>
-            <video ref={videoRef} autoPlay playsInline muted className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${cameraReady ? 'opacity-100 scale-100' : 'opacity-0 scale-105 pointer-events-none'}`}/>
+            <div className={`absolute inset-0 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${cameraReady ? 'opacity-100 scale-100' : 'opacity-0 scale-105 pointer-events-none'}`}>
+              <video ref={videoRef} autoPlay playsInline muted className={`w-full h-full object-cover ${mirrorCamera ? '-scale-x-100' : ''}`}/>
+            </div>
             <div className={`flex flex-col items-center gap-2 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${cameraReady ? 'opacity-0 scale-95 pointer-events-none' : 'opacity-100 scale-100'}`}>
               <img src="/images/step_03_beralih.png" alt="Pratinjau kamera lokal untuk memotret benda nyata" className="w-36 h-auto object-contain rounded-md bg-surface p-2"/>
               {cameraUnavailable ? (<button type="button" onClick={() => fileInputRef.current?.click()} className="rounded-full bg-surface/15 text-surface px-3 py-1 font-body text-label-sm">
