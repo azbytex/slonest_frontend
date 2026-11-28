@@ -46,7 +46,7 @@ export function AnakBeralihView({ cameraReady, mirrorCamera, cameraUnavailable, 
           </button>
         </footer>
 
-        {fallbackSheetOpen ? (<FallbackObjectSheet customObjectName={customObjectName} onCustomObjectNameChange={onCustomObjectNameChange} onClose={onCloseFallback} onSelectCategory={onSelectCategory}/>) : null}
+        {fallbackSheetOpen ? (<FallbackObjectSheet capturedPhoto={capturedPhoto} canRetake={!activeObjectName} customObjectName={customObjectName} onCustomObjectNameChange={onCustomObjectNameChange} onClose={onCloseFallback} onSelectCategory={onSelectCategory}/>) : null}
       </div>);
     }
     // Foto Benda Camera Viewfinder (Stitch 11)
@@ -103,23 +103,33 @@ export function AnakBeralihView({ cameraReady, mirrorCamera, cameraUnavailable, 
 
       <footer className="min-h-[8px]"/>
 
-      {fallbackSheetOpen ? (<FallbackObjectSheet customObjectName={customObjectName} onCustomObjectNameChange={onCustomObjectNameChange} onClose={onCloseFallback} onSelectCategory={onSelectCategory}/>) : null}
+      {fallbackSheetOpen ? (<FallbackObjectSheet capturedPhoto={capturedPhoto} canRetake={!activeObjectName} customObjectName={customObjectName} onCustomObjectNameChange={onCustomObjectNameChange} onClose={onCloseFallback} onSelectCategory={onSelectCategory}/>) : null}
     </div>);
 }
-function FallbackObjectSheet({ customObjectName, onCustomObjectNameChange, onClose, onSelectCategory, }) {
-    return (<div className="absolute inset-0 z-40 flex flex-col justify-end bg-on-surface/35" onClick={onClose}>
-      <div className="animate-bottom-sheet rounded-t-xl bg-surface p-gutter-lg flex flex-col gap-gutter-md" onClick={(e) => e.stopPropagation()}>
-        <div className="w-10 h-1 rounded-full bg-on-surface/15 mx-auto" aria-hidden="true"/>
+function FallbackObjectSheet({ capturedPhoto, canRetake, customObjectName, onCustomObjectNameChange, onClose, onSelectCategory, }) {
+    const hasSnapshot = Boolean(capturedPhoto && capturedPhoto !== '/images/step_03_beralih.png');
+    return (<div className="absolute inset-0 z-40 flex flex-col justify-end bg-on-surface/40" onClick={onClose}>
+      <div className="animate-bottom-sheet w-full max-h-[88%] min-h-[68%] overflow-y-auto rounded-t-xl bg-surface p-gutter-lg pb-7 flex flex-col gap-gutter-md" onClick={(e) => e.stopPropagation()}>
+        <div className="w-10 h-1 rounded-full bg-on-surface/15 mx-auto shrink-0" aria-hidden="true"/>
+
+        <div className="relative w-full h-48 rounded-lg overflow-hidden bg-surface-soft border border-on-surface/10 flex items-center justify-center shrink-0">
+          <img src={capturedPhoto || '/images/step_03_beralih.png'} alt="Pratinjau foto benda yang dipotret" className={hasSnapshot ? 'w-full h-full object-cover' : 'w-32 h-auto object-contain'}/>
+          {canRetake ? (<button type="button" onClick={onClose} className="absolute bottom-2.5 right-2.5 rounded-full bg-on-surface/75 text-white px-3 py-1 font-body text-label-sm inline-flex items-center gap-1 hover:bg-on-surface transition-colors">
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">refresh</span>
+              <span>Foto Ulang</span>
+            </button>) : null}
+        </div>
+
         <h2 className="font-headline text-headline-sm text-on-surface text-center">
           Benda apa yang kamu lihat di dekatmu?
         </h2>
-        <input type="text" value={customObjectName} onChange={(e) => onCustomObjectNameChange(e.target.value)} placeholder="Tulis nama benda (mis. Bantal Kuning)..." className="w-full rounded-full bg-surface-soft border border-on-surface/15 px-4 py-3 font-body text-label-lg text-on-surface focus:outline-none focus:border-sage-green"/>
-        <div className="grid grid-cols-2 gap-gutter-sm">
+        <input type="text" value={customObjectName} onChange={(e) => onCustomObjectNameChange(e.target.value)} placeholder="Tulis nama benda (mis. Bantal Kuning)..." className="w-full rounded-full bg-surface-soft border border-on-surface/15 px-4 py-3 font-body text-label-lg text-on-surface focus:outline-none focus:border-sage-green shrink-0"/>
+        <div className="grid grid-cols-2 gap-gutter-sm shrink-0">
           {FALLBACK_CHIPS.map((cat) => (<button key={cat} type="button" onClick={() => onSelectCategory(cat)} className="rounded-full bg-surface-soft border border-on-surface/10 py-3 px-4 font-headline text-label-lg text-on-surface active:scale-95 transition-transform">
               {cat}
             </button>))}
         </div>
-        {customObjectName.trim() ? (<button type="button" onClick={() => onSelectCategory(customObjectName.trim())} className="w-full rounded-full bg-sage-green text-white py-3.5 font-headline text-label-lg">
+        {customObjectName.trim() ? (<button type="button" onClick={() => onSelectCategory(customObjectName.trim())} className="w-full rounded-full bg-sage-green text-white py-3.5 font-headline text-label-lg shrink-0">
             Buat Cerita {customObjectName.trim()}
           </button>) : null}
       </div>
