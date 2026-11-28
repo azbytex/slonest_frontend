@@ -19,14 +19,23 @@ export interface SyncedStoryPayload {
   createdAt: string;
 }
 
+export interface RoomSettings {
+  redaDurationMin: 1 | 2 | 3;
+  negoAllowed: boolean;
+  localDetectionEnabled: boolean;
+}
+
 export interface RoomStatePayload {
   code: string;
   phase: RoomPhase;
   ibuConnected: boolean;
   anakConnected: boolean;
   darkModeActive: boolean;
+  darkAcked: boolean;
   negoUsed: boolean;
   negoRemainingSec: number;
+  redaRemainingSec: number;
+  settings: RoomSettings;
   parentNote: string;
   lastEvent: string;
   currentStory: SyncedStoryPayload | null;
@@ -48,7 +57,9 @@ export interface ServerToClientEvents {
   'ketuk:nego': (payload: { remainingSec: number; state: RoomStatePayload }) => void;
   'nego:tick': (payload: { remainingSec: number }) => void;
   'phase:reda': (payload: { state: RoomStatePayload }) => void;
+  'reda:tick': (payload: { remainingSec: number }) => void;
   'emergency:dark': (payload: { active: boolean; state: RoomStatePayload }) => void;
+  'room:settings': (payload: { settings: RoomSettings; state: RoomStatePayload }) => void;
   'phase:beralih': (payload: { state: RoomStatePayload }) => void;
   'story:preview': (payload: { story: SyncedStoryPayload; state: RoomStatePayload }) => void;
   'story:synced': (payload: { story: SyncedStoryPayload; state: RoomStatePayload }) => void;
@@ -67,10 +78,15 @@ export interface ClientToServerEvents {
     payload: { code: string; role?: 'ibu' | 'anak' },
     callback?: (res: RoomAckResponse) => void
   ) => void;
+  'room:settings': (
+    payload: { code: string; settings: Partial<RoomSettings> },
+    callback?: (res: RoomAckResponse) => void
+  ) => void;
   'phase:ketuk': (payload: { code: string; message?: string }) => void;
   'ketuk:nego': (payload: { code: string }) => void;
   'phase:reda': (payload: { code: string }) => void;
   'emergency:dark': (payload: { code: string; active: boolean }) => void;
+  'emergency:ack': (payload: { code: string }) => void;
   'phase:beralih': (payload: { code: string }) => void;
   'story:preview': (payload: {
     code: string;
