@@ -1,0 +1,353 @@
+import { createServer } from 'node:http';
+import next from 'next';
+import { Server as SocketIOServer } from 'socket.io';
+
+const dev = process.env.NODE_ENV !== 'production';
+const hostname = process.env.HOSTNAME || '0.0.0.0';
+const port = Number.parseInt(process.env.PORT || '3000', 10);
+
+const app = next({ dev, dir: '.', hostname, port });
+const handle = app.getRequestHandler();
+
+/** @type {Map<string, any>} */
+const rooms = new Map();
+/** @type {Map<string, NodeJS.Timeout>} */
+const negoTimers = new Map();
+
+function generateUniqueCode() {
+  for (let i = 0; i < 50; i += 1) {
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    if (!rooms.has(code)) return code;
+  }
+  return String(Math.floor(1000 + Math.random() * 9000));
+}
+
+function createInitialRoom(code) {
+  return {
+    code,
+    phase: 'pairing',
+    phaseBeforeDark: 'connected',
+    ibuConnected: false,
+    anakConnected: false,
+    darkModeActive: false,
+    negoUsed: false,
+    negoRemainingSec: 0,
+    parentNote: 'Sebentar lagi kita main bareng Ibu, yuk!',
+    lastEvent: 'room:create',
+    currentStory: null,
+    memories: [],
+  };
+}
+
+function serializeRoom(room) {
+  return {
+    code: room.code,
+    phase: room.phase,
+    ibuConnected: room.ibuConnected,
+    anakConnected: room.anakConnected,
+    darkModeActive: room.darkModeActive,
+    negoUsed: room.negoUsed,
+    negoRemainingSec: room.negoRemainingSec,
+    parentNote: room.parentNote,
+    lastEvent: room.lastEvent,
+    currentStory: room.currentStory,
+    memories: room.memories,
+  };
+}
+
+function clearNegoTimer(code) {
+  const existing = negoTimers.get(code);
+  if (existing) {
+    clearInterval(existing);
+    negoTimers.delete(code);
+  }
+}
+
+app.prepare().then(() => {
+  const httpServer = createServer((req, res) => {
+    handle(req, res);
+  });
+
+  const io = new SocketIOServer(httpServer, {
+    path: '/socket.io',
+    addTrailingSlash: false,
+  });
+
+  io.on('connection', (socket) => {
+    socket.on('room:create', (payload, callback) => {
+      const requested = payload?.preferredCode?.trim();
+      const code = requested && /^\d{4}$/.test(requested) && !rooms.has(requested)
+        ? requested
+        : generateUniqueCode();
+
+      const room = createInitialRoom(code);
+      room.ibuConnected = true;
+      rooms.set(code, room);
+
+      socket.join(code);
+      socket.data.roomCode = code;
+      socket.data.role = 'ibu';
+
+      const state = serializeRoom(room);
+      socket.emit('room:created', { code, state });
+      socket.emit('room:state', state);
+      if (typeof callback === 'function') {
+        callback({ ok: true, code, state });
+      }
+    });
+
+    socket.on('room:join', (payload, callback) => {
+      const code = String(payload?.code || '').trim();
+      const role = payload?.role === 'ibu' ? 'ibu' : 'anak';
+
+      if (!/^\d{4}$/.test(code)) {
+        if (typeof callback === 'function') {
+          callback({ ok: false, error: 'Masukkan kode 4 digit yang valid.' });
+        }
+        return;
+      }
+
+      const room = rooms.get(code);
+      if (!room) {
+        if (typeof callback === 'function') {
+          callback({ ok: false, error: 'Kode tidak ditemukan. Periksa kembali angka di HP Ibu ya.' });
+        }
+        return;
+      }
+
+      socket.join(code);
+      socket.data.roomCode = code;
+      socket.data.role = role;
+
+      if (role === 'ibu') room.ibuConnected = true;
+      if (role === 'anak') room.anakConnected = true;
+
+      if (room.ibuConnected && room.anakConnected && room.phase === 'pairing') {
+        room.phase = 'connected';
+      }
+      room.lastEvent = 'room:join';
+
+      const state = serializeRoom(room);
+      io.to(code).emit('room:joined', { code, role, state });
+      io.to(code).emit('room:state', state);
+      if (typeof callback === 'function') {
+        callback({ ok: true, code, state });
+      }
+    });
+
+    socket.on('room:sync', (payload, callback) => {
+      const code = String(payload?.code || '').trim();
+      const role = payload?.role === 'ibu' ? 'ibu' : 'anak';
+      const room = rooms.get(code);
+      if (!room) {
+        if (typeof callback === 'function') {
+          callback({ ok: false, error: 'Room belum dibuat.' });
+        }
+        return;
+      }
+
+      socket.join(code);
+      socket.data.roomCode = code;
+      socket.data.role = role;
+      if (role === 'ibu') room.ibuConnected = true;
+      if (role === 'anak') room.anakConnected = true;
+
+      const state = serializeRoom(room);
+      io.to(code).emit('room:state', state);
+      if (typeof callback === 'function') {
+        callback({ ok: true, code, state });
+      }
+    });
+
+    socket.on('phase:ketuk', (payload) => {
+      const code = String(payload?.code || socket.data.roomCode || '').trim();
+      const room = rooms.get(code);
+      if (!room) return;
+
+      clearNegoTimer(code);
+      room.darkModeActive = false;
+      room.phase = 'ketuk';
+      room.phaseBeforeDark = 'ketuk';
+      room.parentNote = payload?.message?.trim() || 'Sebentar lagi kita main bareng Ibu, yuk!';
+      room.lastEvent = 'phase:ketuk';
+
+      const state = serializeRoom(room);
+      io.to(code).emit('phase:ketuk', { message: room.parentNote, state });
+      io.to(code).emit('room:state', state);
+    });
+
+    socket.on('ketuk:nego', (payload) => {
+      const code = String(payload?.code || socket.data.roomCode || '').trim();
+      const room = rooms.get(code);
+      if (!room || room.negoUsed) return;
+
+      clearNegoTimer(code);
+      room.negoUsed = true;
+      room.darkModeActive = false;
+      room.phase = 'nego';
+      room.phaseBeforeDark = 'nego';
+      room.negoRemainingSec = 120;
+      room.lastEvent = 'ketuk:nego';
+
+      const state = serializeRoom(room);
+      io.to(code).emit('ketuk:nego', { remainingSec: 120, state });
+      io.to(code).emit('room:state', state);
+
+      const timer = setInterval(() => {
+        const current = rooms.get(code);
+        if (!current || current.phase !== 'nego') {
+          clearNegoTimer(code);
+          return;
+        }
+        current.negoRemainingSec = Math.max(0, current.negoRemainingSec - 1);
+        io.to(code).emit('nego:tick', { remainingSec: current.negoRemainingSec });
+
+        if (current.negoRemainingSec <= 0) {
+          clearNegoTimer(code);
+          current.phase = 'reda';
+          current.phaseBeforeDark = 'reda';
+          current.lastEvent = 'phase:reda';
+          const nextState = serializeRoom(current);
+          io.to(code).emit('phase:reda', { state: nextState });
+          io.to(code).emit('room:state', nextState);
+        }
+      }, 1000);
+
+      negoTimers.set(code, timer);
+    });
+
+    socket.on('phase:reda', (payload) => {
+      const code = String(payload?.code || socket.data.roomCode || '').trim();
+      const room = rooms.get(code);
+      if (!room) return;
+
+      clearNegoTimer(code);
+      room.negoRemainingSec = 0;
+      room.darkModeActive = false;
+      room.phase = 'reda';
+      room.phaseBeforeDark = 'reda';
+      room.lastEvent = 'phase:reda';
+
+      const state = serializeRoom(room);
+      io.to(code).emit('phase:reda', { state });
+      io.to(code).emit('room:state', state);
+    });
+
+    socket.on('emergency:dark', (payload) => {
+      const code = String(payload?.code || socket.data.roomCode || '').trim();
+      const room = rooms.get(code);
+      if (!room) return;
+
+      const active = Boolean(payload?.active);
+      if (active && !room.darkModeActive && room.phase !== 'emergency_dark') {
+        room.phaseBeforeDark = room.phase;
+      }
+      room.darkModeActive = active;
+      room.phase = active ? 'emergency_dark' : room.phaseBeforeDark || 'connected';
+      room.lastEvent = 'emergency:dark';
+
+      const state = serializeRoom(room);
+      io.to(code).emit('emergency:dark', { active, state });
+      io.to(code).emit('room:state', state);
+    });
+
+    socket.on('phase:beralih', (payload) => {
+      const code = String(payload?.code || socket.data.roomCode || '').trim();
+      const room = rooms.get(code);
+      if (!room) return;
+
+      clearNegoTimer(code);
+      room.negoRemainingSec = 0;
+      room.darkModeActive = false;
+      room.phase = 'beralih';
+      room.phaseBeforeDark = 'beralih';
+      room.lastEvent = 'phase:beralih';
+
+      const state = serializeRoom(room);
+      io.to(code).emit('phase:beralih', { state });
+      io.to(code).emit('room:state', state);
+    });
+
+    socket.on('story:preview', (payload) => {
+      const code = String(payload?.code || socket.data.roomCode || '').trim();
+      const room = rooms.get(code);
+      if (!room) return;
+
+      const story = {
+        id: `preview-${Date.now()}`,
+        objectName: String(payload?.objectName || 'Benda di Rumah'),
+        photoDataUrl: String(payload?.photoDataUrl || '/images/step_03_beralih.png'),
+        storyText: String(payload?.storyText || ''),
+        chatQuestion: String(payload?.chatQuestion || ''),
+        createdAt: new Date().toISOString(),
+      };
+
+      room.currentStory = story;
+      room.lastEvent = 'story:preview';
+
+      const state = serializeRoom(room);
+      io.to(code).emit('story:preview', { story, state });
+      io.to(code).emit('room:state', state);
+    });
+
+    socket.on('story:synced', (payload) => {
+      const code = String(payload?.code || socket.data.roomCode || '').trim();
+      const room = rooms.get(code);
+      if (!room) return;
+
+      const story = {
+        id: `story-${Date.now()}`,
+        objectName: String(payload?.objectName || 'Benda di Rumah'),
+        photoDataUrl: String(payload?.photoDataUrl || '/images/step_04_simpan.png'),
+        storyText: String(payload?.storyText || ''),
+        chatQuestion: String(payload?.chatQuestion || 'Ceritakan bagian paling seru hari ini sama Ibu yuk!'),
+        createdAt: new Date().toISOString(),
+      };
+
+      room.currentStory = story;
+      room.memories = [story, ...room.memories];
+      room.darkModeActive = false;
+      room.phase = 'simpan';
+      room.phaseBeforeDark = 'simpan';
+      room.lastEvent = 'story:synced';
+
+      const state = serializeRoom(room);
+      io.to(code).emit('story:synced', { story, state });
+      io.to(code).emit('room:state', state);
+    });
+
+    socket.on('room:reset', (payload) => {
+      const code = String(payload?.code || socket.data.roomCode || '').trim();
+      const room = rooms.get(code);
+      if (!room) return;
+
+      clearNegoTimer(code);
+      const keepPaired = payload?.keepPaired !== false;
+      room.phase = keepPaired && room.ibuConnected && room.anakConnected ? 'connected' : 'pairing';
+      room.phaseBeforeDark = room.phase;
+      room.darkModeActive = false;
+      room.negoUsed = false;
+      room.negoRemainingSec = 0;
+      room.currentStory = null;
+      room.lastEvent = 'room:reset';
+
+      const state = serializeRoom(room);
+      io.to(code).emit('room:state', state);
+    });
+
+    socket.on('disconnect', () => {
+      const code = socket.data.roomCode;
+      const role = socket.data.role;
+      if (!code || !rooms.has(code)) return;
+      const room = rooms.get(code);
+      if (role === 'ibu') room.ibuConnected = false;
+      if (role === 'anak') room.anakConnected = false;
+      io.to(code).emit('room:state', serializeRoom(room));
+    });
+  });
+
+  httpServer.listen(port, hostname, () => {
+    console.log(`> Slonest PWA & Socket.IO siap di http://localhost:${port}`);
+  });
+});
+
