@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { MobileAppShell } from '@/components/MobileAppShell';
-import { InstallPwaButton } from '@/components/PwaPushRegistrar';
 import { SplashScreen } from '@/components/SplashScreen';
 import { triggerSoftHaptic } from '@/lib/haptics';
 
@@ -96,9 +95,6 @@ export function RolePickerClient() {
           >
             Masuk Layar Anak
           </Link>
-          <div className="pt-1">
-            <InstallPwaButton />
-          </div>
         </footer>
       </div>
     </MobileAppShell>
