@@ -43,6 +43,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
     const [pushNote, setPushNote] = useState('');
     // Fase 3 (Beralih) Camera + YOLOv8n + Streaming Story
     const [cameraReady, setCameraReady] = useState(false);
+    const [mirrorCamera, setMirrorCamera] = useState(false);
     const [cameraUnavailable, setCameraUnavailable] = useState(false);
     const [capturedPhoto, setCapturedPhoto] = useState(null);
     const [fallbackSheetOpen, setFallbackSheetOpen] = useState(false);
@@ -80,6 +81,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
             streamRef.current = null;
         }
         setCameraReady(false);
+        setMirrorCamera(false);
     }, []);
     const refreshPersistedMemories = useCallback(async () => {
         try {
@@ -281,6 +283,9 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
                 return;
             }
             streamRef.current = stream;
+            const track = stream.getVideoTracks()[0];
+            const facingMode = track?.getSettings?.().facingMode;
+            setMirrorCamera(facingMode !== 'environment');
             if (videoRef.current) {
                 videoRef.current.srcObject = stream;
                 videoRef.current.play().catch(() => {});
@@ -405,7 +410,15 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
                 Math.round((videoRef.current.videoHeight / videoRef.current.videoWidth) * 480) || 640;
             const ctx = canvas.getContext('2d');
             if (ctx) {
-                ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+                if (mirrorCamera) {
+                    ctx.save();
+                    ctx.translate(canvas.width, 0);
+                    ctx.scale(-1, 1);
+                    ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+                    ctx.restore();
+                } else {
+                    ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+                }
                 snapshotUrl = canvas.toDataURL('image/jpeg', 0.8);
                 detectionSource = canvas;
             }
@@ -565,7 +578,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
     }
     if (roomState.phase === 'beralih') {
         return (<MobileAppShell embedded={embedded} surfaceClassName="bg-sky-blue-tint">
-        <AnakBeralihView cameraReady={cameraReady} cameraUnavailable={cameraUnavailable} localDetectionEnabled={roomState.settings.localDetectionEnabled} capturedPhoto={capturedPhoto} activeObjectName={activeObjectName} streamStoryText={streamStoryText} streamQuestion={streamQuestion} isStreaming={isStreaming} savingMemory={savingMemory} fallbackSheetOpen={fallbackSheetOpen} customObjectName={customObjectName} videoRef={videoRef} fileInputRef={fileInputRef} onBackToReda={handleBackToReda} onBackToCamera={handleBackToCamera} onShutterClick={handleShutterClick} onUploadPhoto={handleUploadPhoto} onOpenFallback={() => setFallbackSheetOpen(true)} onCloseFallback={() => setFallbackSheetOpen(false)} onCustomObjectNameChange={setCustomObjectName} onSelectCategory={handleSelectFallbackCategory} onSaveMemory={handleSaveToMemoryBook}/>
+        <AnakBeralihView cameraReady={cameraReady} mirrorCamera={mirrorCamera} cameraUnavailable={cameraUnavailable} localDetectionEnabled={roomState.settings.localDetectionEnabled} capturedPhoto={capturedPhoto} activeObjectName={activeObjectName} streamStoryText={streamStoryText} streamQuestion={streamQuestion} isStreaming={isStreaming} savingMemory={savingMemory} fallbackSheetOpen={fallbackSheetOpen} customObjectName={customObjectName} videoRef={videoRef} fileInputRef={fileInputRef} onBackToReda={handleBackToReda} onBackToCamera={handleBackToCamera} onShutterClick={handleShutterClick} onUploadPhoto={handleUploadPhoto} onOpenFallback={() => setFallbackSheetOpen(true)} onCloseFallback={() => setFallbackSheetOpen(false)} onCustomObjectNameChange={setCustomObjectName} onSelectCategory={handleSelectFallbackCategory} onSaveMemory={handleSaveToMemoryBook}/>
       </MobileAppShell>);
     }
     return (<MobileAppShell embedded={embedded} surfaceClassName="bg-surface">
