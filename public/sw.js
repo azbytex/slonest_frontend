@@ -15,6 +15,7 @@ const OPTIONAL_ASSETS = [
   '/models/yolov8n.onnx',
   '/sounds/gentle-chime.mp3',
   '/images/logo-slonest.jpg',
+  '/images/sloth_nest_avatar.png',
   '/images/sloth_waving_hero.webp',
   '/images/sloth_hanging.png',
   '/images/sloth_hanging_open.png',
