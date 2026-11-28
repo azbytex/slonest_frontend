@@ -492,6 +492,36 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         });
         setSavingMemory(false);
     };
+    const handleBackFromReda = () => {
+        if (!roomState.code) return;
+        if (roomState.phase === 'reda') {
+            getSocket().emit('phase:ketuk', { code: roomState.code, message: roomState.parentNote });
+            return;
+        }
+        if (roomState.phase === 'ketuk' || roomState.phase === 'nego') {
+            getSocket().emit('room:reset', { code: roomState.code, keepPaired: true });
+            return;
+        }
+        getSocket().emit('room:reset', { code: roomState.code, keepPaired: false });
+    };
+    const handleBackToReda = () => {
+        stopCamera();
+        if (roomState.code) {
+            getSocket().emit('phase:reda', { code: roomState.code });
+        }
+    };
+    const handleBackToCamera = () => {
+        setCapturedPhoto(null);
+        setActiveObjectName(null);
+        setStreamStoryText('');
+        setStreamQuestion('');
+        setFallbackSheetOpen(false);
+    };
+    const handleBackFromSimpan = () => {
+        if (roomState.code) {
+            getSocket().emit('phase:beralih', { code: roomState.code });
+        }
+    };
     const handleFinishSession = () => {
         if (roomState.code) {
             getSocket().emit('room:reset', { code: roomState.code, keepPaired: true });
@@ -530,15 +560,15 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         roomState.phase === 'nego' ||
         roomState.phase === 'reda') {
         return (<MobileAppShell embedded={embedded} surfaceClassName="bg-mint-meadow-tint">
-        <AnakRedaView phase={roomState.phase} roomCode={roomState.code} parentNote={roomState.parentNote} negoAllowed={roomState.settings.negoAllowed} negoUsed={roomState.negoUsed} negoRemainingSec={roomState.negoRemainingSec} redaRemainingSec={roomState.redaRemainingSec} pushStatus={pushStatus} pushNote={pushNote} canvasRef={canvasRef} onEnablePush={handleEnablePush} onAdvanceToBeralih={handleAdvanceToBeralih} onRequestNego={handleRequestNego}/>
+        <AnakRedaView phase={roomState.phase} roomCode={roomState.code} parentNote={roomState.parentNote} negoAllowed={roomState.settings.negoAllowed} negoUsed={roomState.negoUsed} negoRemainingSec={roomState.negoRemainingSec} redaRemainingSec={roomState.redaRemainingSec} pushStatus={pushStatus} pushNote={pushNote} canvasRef={canvasRef} onBack={handleBackFromReda} onEnablePush={handleEnablePush} onAdvanceToBeralih={handleAdvanceToBeralih} onRequestNego={handleRequestNego}/>
       </MobileAppShell>);
     }
     if (roomState.phase === 'beralih') {
         return (<MobileAppShell embedded={embedded} surfaceClassName="bg-sky-blue-tint">
-        <AnakBeralihView cameraReady={cameraReady} cameraUnavailable={cameraUnavailable} localDetectionEnabled={roomState.settings.localDetectionEnabled} capturedPhoto={capturedPhoto} activeObjectName={activeObjectName} streamStoryText={streamStoryText} streamQuestion={streamQuestion} isStreaming={isStreaming} savingMemory={savingMemory} fallbackSheetOpen={fallbackSheetOpen} customObjectName={customObjectName} videoRef={videoRef} fileInputRef={fileInputRef} onShutterClick={handleShutterClick} onUploadPhoto={handleUploadPhoto} onOpenFallback={() => setFallbackSheetOpen(true)} onCloseFallback={() => setFallbackSheetOpen(false)} onCustomObjectNameChange={setCustomObjectName} onSelectCategory={handleSelectFallbackCategory} onSaveMemory={handleSaveToMemoryBook}/>
+        <AnakBeralihView cameraReady={cameraReady} cameraUnavailable={cameraUnavailable} localDetectionEnabled={roomState.settings.localDetectionEnabled} capturedPhoto={capturedPhoto} activeObjectName={activeObjectName} streamStoryText={streamStoryText} streamQuestion={streamQuestion} isStreaming={isStreaming} savingMemory={savingMemory} fallbackSheetOpen={fallbackSheetOpen} customObjectName={customObjectName} videoRef={videoRef} fileInputRef={fileInputRef} onBackToReda={handleBackToReda} onBackToCamera={handleBackToCamera} onShutterClick={handleShutterClick} onUploadPhoto={handleUploadPhoto} onOpenFallback={() => setFallbackSheetOpen(true)} onCloseFallback={() => setFallbackSheetOpen(false)} onCustomObjectNameChange={setCustomObjectName} onSelectCategory={handleSelectFallbackCategory} onSaveMemory={handleSaveToMemoryBook}/>
       </MobileAppShell>);
     }
     return (<MobileAppShell embedded={embedded} surfaceClassName="bg-surface">
-      <ScrapbookGallery memories={combinedMemories} redaDurationMin={roomState.settings.redaDurationMin} eyebrow="Fase Simpan" title="Hebat, layar selesai tenang!" subtitle="Kenangan hari ini tersimpan rapi di perangkat." primaryActionLabel="Tutup Layar & Main Nyata" onPrimaryAction={handleFinishSession}/>
+      <ScrapbookGallery memories={combinedMemories} redaDurationMin={roomState.settings.redaDurationMin} eyebrow="Fase Simpan" title="Hebat, layar selesai tenang!" subtitle="Kenangan hari ini tersimpan rapi di perangkat." primaryActionLabel="Tutup Layar & Main Nyata" onPrimaryAction={handleFinishSession} onClose={handleBackFromSimpan}/>
     </MobileAppShell>);
 }
