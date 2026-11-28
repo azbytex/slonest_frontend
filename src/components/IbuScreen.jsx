@@ -7,6 +7,7 @@ import { MobileAppShell } from '@/components/MobileAppShell';
 import { ScrapbookGallery } from '@/components/ScrapbookSheet';
 import { triggerSoftHaptic } from '@/lib/haptics';
 import { getSocket } from '@/lib/socket';
+const pendingRoomCreates = new Map();
 function formatCountdown(sec) {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
@@ -16,6 +17,11 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
     const router = useRouter();
     const [view, setView] = useState('pairing');
     const autoEnteredControlRef = useRef(false);
+    const activeCodeRef = useRef('');
+    const onStateChangeRef = useRef(onStateChange);
+    onStateChangeRef.current = onStateChange;
+    const socketChannel = embedded ? 'ibu-sim' : 'default';
+    const storageKey = embedded ? 'slonest_sim_ibu_code' : 'slonest_ibu_code';
     const [roomState, setRoomState] = useState({
         code: '',
         phase: 'pairing',
@@ -54,8 +60,15 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
     }, []);
     useEffect(() => {
         refreshPersistedMemories();
-        const socket = getSocket();
+        const socket = getSocket(socketChannel);
+        let mounted = true;
         const handleState = (next) => {
+            if (!mounted)
+                return;
+            if (next.code) {
+                activeCodeRef.current = next.code;
+                window.sessionStorage.setItem(storageKey, next.code);
+            }
             if (next.phase === 'simpan') {
                 refreshPersistedMemories();
             }
@@ -67,7 +80,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
                 autoEnteredControlRef.current = false;
             }
             setRoomState(next);
-            onStateChange?.(next);
+            onStateChangeRef.current?.(next);
         };
         const handleNegoTick = ({ remainingSec }) => {
             setRoomState((prev) => ({ ...prev, negoRemainingSec: remainingSec }));
@@ -78,46 +91,61 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
         socket.on('room:state', handleState);
         socket.on('nego:tick', handleNegoTick);
         socket.on('reda:tick', handleRedaTick);
-        if (externalCode && /^\d{4}$/.test(externalCode)) {
-            socket.emit('room:sync', { code: externalCode, role: 'ibu' }, (res) => {
-                if (res.ok && res.state)
-                    handleState(res.state);
+
+        const createFreshRoomOnce = () => {
+            if (pendingRoomCreates.has(socketChannel)) {
+                return pendingRoomCreates.get(socketChannel);
+            }
+            const p = new Promise((resolve) => {
+                socket.emit('room:create', undefined, (createRes) => {
+                    resolve(createRes);
+                });
+            }).finally(() => {
+                window.setTimeout(() => {
+                    if (pendingRoomCreates.get(socketChannel) === p) {
+                        pendingRoomCreates.delete(socketChannel);
+                    }
+                }, 800);
             });
-        }
-        else {
-            const savedCode = !embedded ? window.sessionStorage.getItem('slonest_ibu_code') : null;
-            if (savedCode && /^\d{4}$/.test(savedCode)) {
-                socket.emit('room:sync', { code: savedCode, role: 'ibu' }, (res) => {
+            pendingRoomCreates.set(socketChannel, p);
+            return p;
+        };
+
+        const initRoom = async () => {
+            const preferred = externalCode && /^\d{4}$/.test(externalCode)
+                ? externalCode
+                : window.sessionStorage.getItem(storageKey);
+            if (preferred && /^\d{4}$/.test(preferred)) {
+                socket.emit('room:sync', { code: preferred, role: 'ibu' }, async (res) => {
+                    if (!mounted)
+                        return;
                     if (res.ok && res.state) {
                         handleState(res.state);
                     }
                     else {
-                        socket.emit('room:create', undefined, (createRes) => {
-                            if (createRes.ok && createRes.code && createRes.state) {
-                                if (!embedded)
-                                    window.sessionStorage.setItem('slonest_ibu_code', createRes.code);
-                                handleState(createRes.state);
-                            }
-                        });
+                        const createRes = await createFreshRoomOnce();
+                        if (mounted && createRes?.ok && createRes.state) {
+                            handleState(createRes.state);
+                        }
                     }
                 });
             }
             else {
-                socket.emit('room:create', undefined, (res) => {
-                    if (res.ok && res.code && res.state) {
-                        if (!embedded)
-                            window.sessionStorage.setItem('slonest_ibu_code', res.code);
-                        handleState(res.state);
-                    }
-                });
+                const createRes = await createFreshRoomOnce();
+                if (mounted && createRes?.ok && createRes.state) {
+                    handleState(createRes.state);
+                }
             }
-        }
+        };
+        initRoom();
+
         return () => {
+            mounted = false;
             socket.off('room:state', handleState);
             socket.off('nego:tick', handleNegoTick);
             socket.off('reda:tick', handleRedaTick);
         };
-    }, [embedded, externalCode, onStateChange, refreshPersistedMemories]);
+    }, [socketChannel, storageKey, refreshPersistedMemories]);
     const handleCopyCode = async () => {
         if (!roomState.code)
             return;
@@ -132,11 +160,12 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
         }
     };
     const handleRegenerateCode = () => {
+        pendingRoomCreates.delete(socketChannel);
         autoEnteredControlRef.current = false;
-        getSocket().emit('room:create', undefined, (res) => {
+        getSocket(socketChannel).emit('room:create', undefined, (res) => {
             if (res.ok && res.code && res.state) {
                 if (!embedded)
-                    window.sessionStorage.setItem('slonest_ibu_code', res.code);
+                    window.sessionStorage.setItem(storageKey, res.code);
                 setRoomState(res.state);
                 onStateChange?.(res.state);
             }
@@ -146,7 +175,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
         if (!roomState.code)
             return;
         triggerSoftHaptic(16);
-        getSocket().emit('phase:ketuk', {
+        getSocket(socketChannel).emit('phase:ketuk', {
             code: roomState.code,
             message: 'Ibu mengajak istirahat sebentar. Tuntaskan satu tontonan dengan tenang.',
         });
@@ -176,27 +205,27 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
         }
         if (roomState.phase === 'ketuk' || roomState.phase === 'nego') {
             triggerSoftHaptic();
-            getSocket().emit('phase:reda', { code: roomState.code });
+            getSocket(socketChannel).emit('phase:reda', { code: roomState.code });
             return;
         }
         if (roomState.phase === 'reda') {
             triggerSoftHaptic();
-            getSocket().emit('phase:beralih', { code: roomState.code });
+            getSocket(socketChannel).emit('phase:beralih', { code: roomState.code });
             return;
         }
         triggerSoftHaptic();
-        getSocket().emit('room:reset', { code: roomState.code, keepPaired: true });
+        getSocket(socketChannel).emit('room:reset', { code: roomState.code, keepPaired: true });
     };
     const toggleEmergencyDark = (active) => {
         if (!roomState.code)
             return;
         triggerSoftHaptic(20);
-        getSocket().emit('emergency:dark', { code: roomState.code, active });
+        getSocket(socketChannel).emit('emergency:dark', { code: roomState.code, active });
     };
     const handleSaveSettings = (nextSettings) => {
         if (!roomState.code)
             return;
-        getSocket().emit('room:settings', { code: roomState.code, settings: nextSettings }, (res) => {
+        getSocket(socketChannel).emit('room:settings', { code: roomState.code, settings: nextSettings }, (res) => {
             if (res.ok && res.state) {
                 setRoomState(res.state);
                 onStateChange?.(res.state);
@@ -205,10 +234,10 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
     };
     const handleDisconnect = () => {
         if (roomState.code) {
-            getSocket().emit('room:reset', { code: roomState.code, keepPaired: false });
+            getSocket(socketChannel).emit('room:reset', { code: roomState.code, keepPaired: false });
         }
         if (!embedded) {
-            window.sessionStorage.removeItem('slonest_ibu_code');
+            window.sessionStorage.removeItem(storageKey);
             router.push('/app?skipSplash=1');
         }
         else {
