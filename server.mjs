@@ -13,6 +13,8 @@ const handle = app.getRequestHandler();
 const rooms = new Map();
 /** @type {Map<string, NodeJS.Timeout>} */
 const negoTimers = new Map();
+/** @type {Map<string, NodeJS.Timeout>} */
+const redaTimers = new Map();
 
 function generateUniqueCode() {
   for (let i = 0; i < 50; i += 1) {
@@ -30,9 +32,16 @@ function createInitialRoom(code) {
     ibuConnected: false,
     anakConnected: false,
     darkModeActive: false,
+    darkAcked: false,
     negoUsed: false,
     negoRemainingSec: 0,
-    parentNote: 'Sebentar lagi kita main bareng Ibu, yuk!',
+    redaRemainingSec: 120,
+    settings: {
+      redaDurationMin: 2,
+      negoAllowed: true,
+      localDetectionEnabled: true,
+    },
+    parentNote: 'Ibu mengajak istirahat sebentar. Tuntaskan satu tontonan dengan tenang.',
     lastEvent: 'room:create',
     currentStory: null,
     memories: [],
@@ -46,8 +55,11 @@ function serializeRoom(room) {
     ibuConnected: room.ibuConnected,
     anakConnected: room.anakConnected,
     darkModeActive: room.darkModeActive,
+    darkAcked: room.darkAcked,
     negoUsed: room.negoUsed,
     negoRemainingSec: room.negoRemainingSec,
+    redaRemainingSec: room.redaRemainingSec,
+    settings: { ...room.settings },
     parentNote: room.parentNote,
     lastEvent: room.lastEvent,
     currentStory: room.currentStory,
@@ -61,6 +73,40 @@ function clearNegoTimer(code) {
     clearInterval(existing);
     negoTimers.delete(code);
   }
+}
+
+function clearRedaTimer(code) {
+  const existing = redaTimers.get(code);
+  if (existing) {
+    clearInterval(existing);
+    redaTimers.delete(code);
+  }
+}
+
+function startRedaCountdown(io, code, room) {
+  clearNegoTimer(code);
+  clearRedaTimer(code);
+  room.redaRemainingSec = (room.settings?.redaDurationMin || 2) * 60;
+  const timer = setInterval(() => {
+    const current = rooms.get(code);
+    if (!current || current.phase !== 'reda') {
+      clearRedaTimer(code);
+      return;
+    }
+    current.redaRemainingSec = Math.max(0, current.redaRemainingSec - 1);
+    io.to(code).emit('reda:tick', { remainingSec: current.redaRemainingSec });
+
+    if (current.redaRemainingSec <= 0) {
+      clearRedaTimer(code);
+      current.phase = 'beralih';
+      current.phaseBeforeDark = 'beralih';
+      current.lastEvent = 'phase:beralih';
+      const nextState = serializeRoom(current);
+      io.to(code).emit('phase:beralih', { state: nextState });
+      io.to(code).emit('room:state', nextState);
+    }
+  }, 1000);
+  redaTimers.set(code, timer);
 }
 
 app.prepare().then(() => {
@@ -159,16 +205,54 @@ app.prepare().then(() => {
       }
     });
 
+    socket.on('room:settings', (payload, callback) => {
+      const code = String(payload?.code || socket.data.roomCode || '').trim();
+      const room = rooms.get(code);
+      if (!room) {
+        if (typeof callback === 'function') {
+          callback({ ok: false, error: 'Room belum dibuat.' });
+        }
+        return;
+      }
+
+      const nextDur = payload?.settings?.redaDurationMin;
+      if (nextDur === 1 || nextDur === 2 || nextDur === 3) {
+        room.settings.redaDurationMin = nextDur;
+        if (room.phase === 'pairing' || room.phase === 'connected' || room.phase === 'ketuk') {
+          room.redaRemainingSec = nextDur * 60;
+        }
+      }
+      if (typeof payload?.settings?.negoAllowed === 'boolean') {
+        room.settings.negoAllowed = payload.settings.negoAllowed;
+      }
+      if (typeof payload?.settings?.localDetectionEnabled === 'boolean') {
+        room.settings.localDetectionEnabled = payload.settings.localDetectionEnabled;
+      }
+      room.lastEvent = 'room:settings';
+
+      const state = serializeRoom(room);
+      io.to(code).emit('room:settings', { settings: state.settings, state });
+      io.to(code).emit('room:state', state);
+      if (typeof callback === 'function') {
+        callback({ ok: true, code, state });
+      }
+    });
+
     socket.on('phase:ketuk', (payload) => {
       const code = String(payload?.code || socket.data.roomCode || '').trim();
       const room = rooms.get(code);
       if (!room) return;
 
       clearNegoTimer(code);
+      clearRedaTimer(code);
       room.darkModeActive = false;
+      room.darkAcked = false;
       room.phase = 'ketuk';
       room.phaseBeforeDark = 'ketuk';
-      room.parentNote = payload?.message?.trim() || 'Sebentar lagi kita main bareng Ibu, yuk!';
+      room.redaRemainingSec = (room.settings?.redaDurationMin || 2) * 60;
+      room.parentNote =
+        payload?.message?.trim() ||
+        'Ibu mengajak istirahat sebentar. Tuntaskan satu tontonan dengan tenang.';
       room.lastEvent = 'phase:ketuk';
 
       const state = serializeRoom(room);
@@ -179,11 +263,13 @@ app.prepare().then(() => {
     socket.on('ketuk:nego', (payload) => {
       const code = String(payload?.code || socket.data.roomCode || '').trim();
       const room = rooms.get(code);
-      if (!room || room.negoUsed) return;
+      if (!room || room.negoUsed || !room.settings?.negoAllowed) return;
 
       clearNegoTimer(code);
+      clearRedaTimer(code);
       room.negoUsed = true;
       room.darkModeActive = false;
+      room.darkAcked = false;
       room.phase = 'nego';
       room.phaseBeforeDark = 'nego';
       room.negoRemainingSec = 120;
@@ -207,6 +293,7 @@ app.prepare().then(() => {
           current.phase = 'reda';
           current.phaseBeforeDark = 'reda';
           current.lastEvent = 'phase:reda';
+          startRedaCountdown(io, code, current);
           const nextState = serializeRoom(current);
           io.to(code).emit('phase:reda', { state: nextState });
           io.to(code).emit('room:state', nextState);
@@ -222,11 +309,14 @@ app.prepare().then(() => {
       if (!room) return;
 
       clearNegoTimer(code);
+      clearRedaTimer(code);
       room.negoRemainingSec = 0;
       room.darkModeActive = false;
+      room.darkAcked = false;
       room.phase = 'reda';
       room.phaseBeforeDark = 'reda';
       room.lastEvent = 'phase:reda';
+      startRedaCountdown(io, code, room);
 
       const state = serializeRoom(room);
       io.to(code).emit('phase:reda', { state });
@@ -239,15 +329,31 @@ app.prepare().then(() => {
       if (!room) return;
 
       const active = Boolean(payload?.active);
+      if (active) {
+        clearNegoTimer(code);
+        clearRedaTimer(code);
+      }
       if (active && !room.darkModeActive && room.phase !== 'emergency_dark') {
         room.phaseBeforeDark = room.phase;
       }
       room.darkModeActive = active;
+      if (!active) room.darkAcked = false;
       room.phase = active ? 'emergency_dark' : room.phaseBeforeDark || 'connected';
       room.lastEvent = 'emergency:dark';
 
       const state = serializeRoom(room);
       io.to(code).emit('emergency:dark', { active, state });
+      io.to(code).emit('room:state', state);
+    });
+
+    socket.on('emergency:ack', (payload) => {
+      const code = String(payload?.code || socket.data.roomCode || '').trim();
+      const room = rooms.get(code);
+      if (!room) return;
+
+      room.darkAcked = true;
+      room.lastEvent = 'emergency:ack';
+      const state = serializeRoom(room);
       io.to(code).emit('room:state', state);
     });
 
@@ -257,8 +363,11 @@ app.prepare().then(() => {
       if (!room) return;
 
       clearNegoTimer(code);
+      clearRedaTimer(code);
       room.negoRemainingSec = 0;
+      room.redaRemainingSec = 0;
       room.darkModeActive = false;
+      room.darkAcked = false;
       room.phase = 'beralih';
       room.phaseBeforeDark = 'beralih';
       room.lastEvent = 'phase:beralih';
@@ -322,12 +431,15 @@ app.prepare().then(() => {
       if (!room) return;
 
       clearNegoTimer(code);
+      clearRedaTimer(code);
       const keepPaired = payload?.keepPaired !== false;
       room.phase = keepPaired && room.ibuConnected && room.anakConnected ? 'connected' : 'pairing';
       room.phaseBeforeDark = room.phase;
       room.darkModeActive = false;
+      room.darkAcked = false;
       room.negoUsed = false;
       room.negoRemainingSec = 0;
+      room.redaRemainingSec = (room.settings?.redaDurationMin || 2) * 60;
       room.currentStory = null;
       room.lastEvent = 'room:reset';
 
