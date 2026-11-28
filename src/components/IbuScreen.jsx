@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { IbuPairingView } from '@/components/IbuPairingView';
 import { IbuSettingsView } from '@/components/IbuSettingsView';
 import { MobileAppShell } from '@/components/MobileAppShell';
-import { ScrapbookGallery } from '@/components/ScrapbookSheet';
+import { BukuKenanganView } from '@/components/BukuKenanganView';
 import { triggerSoftHaptic } from '@/lib/haptics';
 import { getSocket } from '@/lib/socket';
 const pendingRoomCreates = new Map();
@@ -267,7 +267,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
     }
     if (view === 'scrapbook') {
         return (<MobileAppShell embedded={embedded} surfaceClassName="bg-surface">
-        <ScrapbookGallery memories={combinedMemories} redaDurationMin={roomState.settings.redaDurationMin} eyebrow="Buku Kenangan" title="Koleksi Cerita Keluarga" subtitle="Kenangan tersimpan lokal tanpa metrik menghakimi." primaryActionLabel="Kembali ke Mode Ibu" onPrimaryAction={() => setView('control')} onClose={() => setView('control')}/>
+        <BukuKenanganView memories={combinedMemories} onBack={() => setView('control')} onRefresh={refreshPersistedMemories}/>
       </MobileAppShell>);
     }
     const isDark = roomState.darkModeActive || roomState.phase === 'emergency_dark';
