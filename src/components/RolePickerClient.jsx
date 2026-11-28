@@ -46,7 +46,7 @@ export function RolePickerClient() {
         {/* Centered Sloth Mascot & Title */}
         <main className="flex-1 flex flex-col items-center justify-center text-center gap-gutter-md py-gutter-md">
           <div className="w-48 h-48 rounded-full bg-surface overflow-hidden flex items-center justify-center p-2">
-            <img src="/images/logo-slonest.jpg" alt="Maskot Kungkang Slonest" className="w-full h-full object-cover scale-[1.7] translate-y-2 mix-blend-multiply"/>
+            <img src="/images/sloth_nest_avatar.png" alt="Maskot Kungkang Slonest" className="w-full h-full object-cover scale-[1.05] mix-blend-multiply"/>
           </div>
 
           <div className="flex flex-col items-center gap-gutter-xs">
