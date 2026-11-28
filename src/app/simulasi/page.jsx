@@ -38,9 +38,6 @@ const handleAutoPair = () => {
         getSocket('ibu-sim').emit('room:reset', { code: simCode, keepPaired: false });
     };
     const currentPhase = liveState?.phase || 'pairing';
-    const lastEventLabel = liveState?.lastEvent
-        ? `${liveState.lastEvent} • tersinkron`
-        : 'Socket.IO • siap';
     return (<div className="min-h-screen flex flex-col text-on-surface font-body" style={{
             backgroundColor: '#F7F8FA',
             backgroundImage: 'radial-gradient(#D5DDD9 1px, transparent 1px)',
@@ -117,13 +114,16 @@ const handleAutoPair = () => {
           </div>
         </div>
 
-        {/* Center Sync Pill */}
-        <div className="hidden lg:flex flex-col items-center justify-center gap-2 px-1">
-          <div className="w-12 border-t-2 border-dashed border-on-surface/25" aria-hidden="true"/>
-          <span className="rounded-full bg-surface border border-on-surface/10 px-3.5 py-1.5 font-body text-label-sm text-on-surface whitespace-nowrap shadow-sm">
-            {lastEventLabel}
-          </span>
-          <div className="w-12 border-t-2 border-dashed border-on-surface/25" aria-hidden="true"/>
+        {/* Center Straight Bidirectional Sync Arrows */}
+        <div className="hidden lg:flex flex-col items-center justify-center gap-3 px-2 text-on-surface/45" aria-hidden="true">
+          <svg className="w-16 h-4" viewBox="0 0 64 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="2" y1="8" x2="60" y2="8"/>
+            <polyline points="54 3 61 8 54 13"/>
+          </svg>
+          <svg className="w-16 h-4" viewBox="0 0 64 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="62" y1="8" x2="4" y2="8"/>
+            <polyline points="10 3 3 8 10 13"/>
+          </svg>
         </div>
 
         {/* Right: Layar Anak */}
