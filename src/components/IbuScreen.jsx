@@ -44,16 +44,14 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
     });
     const [copied, setCopied] = useState(false);
     const [persistedMemories, setPersistedMemories] = useState([]);
-    const [memoriesLoadedFromApi, setMemoriesLoadedFromApi] = useState(false);
     const refreshPersistedMemories = useCallback(async () => {
         try {
-            const res = await fetch('/api/memories');
+            const res = await fetch('/api/memories', { cache: 'no-store' });
             if (!res.ok)
                 return;
             const data = (await res.json());
             if (Array.isArray(data.memories)) {
                 setPersistedMemories(data.memories);
-                setMemoriesLoadedFromApi(true);
             }
         }
         catch {
@@ -247,7 +245,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
             setView('pairing');
         }
     };
-    const combinedMemories = memoriesLoadedFromApi ? persistedMemories : roomState.memories;
+    const combinedMemories = persistedMemories;
     if (view === 'pairing') {
         return (<MobileAppShell embedded={embedded} surfaceClassName="bg-surface">
         <IbuPairingView code={roomState.code} anakConnected={roomState.anakConnected} copied={copied} embedded={embedded} onCopyCode={handleCopyCode} onRegenerateCode={handleRegenerateCode} onEnterControl={() => setView('control')}/>
@@ -260,7 +258,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
     }
     if (view === 'scrapbook') {
         return (<MobileAppShell embedded={embedded} surfaceClassName="bg-surface">
-        <BukuKenanganView memories={combinedMemories} onBack={() => setView('control')} onRefresh={refreshPersistedMemories} onDeleteMemory={(id) => { if (roomState.code) { getSocket(socketChannel).emit('memory:delete', { code: roomState.code, id }); } setRoomState((prev) => ({ ...prev, memories: prev.memories.filter((m) => m.id !== id) })); setPersistedMemories((prev) => prev.filter((m) => m.id !== id)); }}/>
+        <BukuKenanganView memories={combinedMemories} onBack={() => setView('control')} onRefresh={refreshPersistedMemories} onDeleteMemory={(id) => { if (roomState.code) { getSocket(socketChannel).emit('memory:delete', { code: roomState.code, id }); } setPersistedMemories((prev) => prev.filter((m) => m.id !== id)); }} onClearAll={() => { if (roomState.code) { getSocket(socketChannel).emit('memory:clear', { code: roomState.code }); } setPersistedMemories([]); }}/>
       </MobileAppShell>);
     }
     const isDark = roomState.darkModeActive || roomState.phase === 'emergency_dark';

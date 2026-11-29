@@ -61,7 +61,6 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
     const saveLockRef = useRef(false);
     // Fase 4 (Simpan) Persistent SQLite memories
     const [persistedMemories, setPersistedMemories] = useState([]);
-    const [memoriesLoadedFromApi, setMemoriesLoadedFromApi] = useState(false);
     const [roomState, setRoomState] = useState({
         code: '',
         phase: 'pairing',
@@ -92,13 +91,12 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
     }, []);
     const refreshPersistedMemories = useCallback(async () => {
         try {
-            const res = await fetch('/api/memories');
+            const res = await fetch('/api/memories', { cache: 'no-store' });
             if (!res.ok)
                 return;
             const data = (await res.json());
             if (Array.isArray(data.memories)) {
                 setPersistedMemories(data.memories);
-                setMemoriesLoadedFromApi(true);
             }
         }
         catch {
@@ -514,8 +512,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
                 const data = (await res.json());
                 if (Array.isArray(data.memories)) {
                     setPersistedMemories(data.memories);
-                    setMemoriesLoadedFromApi(true);
-                }
+                    }
             }
         }
         catch {
@@ -574,7 +571,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         }
     };
     const isDark = roomState.darkModeActive || roomState.phase === 'emergency_dark';
-    const combinedMemories = memoriesLoadedFromApi ? persistedMemories : roomState.memories;
+    const combinedMemories = persistedMemories;
     if (isDark) {
         return (<MobileAppShell embedded={embedded} darkSurface surfaceClassName="bg-on-surface">
         <DarkModeView acked={roomState.darkAcked} onAcknowledge={() => {

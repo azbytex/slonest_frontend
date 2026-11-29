@@ -11,7 +11,7 @@ export default function KenanganPage() {
 
   const refreshMemories = useCallback(async () => {
     try {
-      const res = await fetch('/api/memories');
+      const res = await fetch('/api/memories', { cache: 'no-store' });
       if (!res.ok) return;
       const data = await res.json();
       if (Array.isArray(data.memories)) {
