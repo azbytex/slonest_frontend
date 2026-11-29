@@ -12,6 +12,10 @@ Panduan ini menjalankan semuanya di **satu server** dengan Docker:
 Spesifikasi yang sudah diperhitungkan: **disk 100 GB, RAM 8 GB, tanpa GPU**.
 Perkiraan pemakaian RAM: Ollama ~3–4 GB, aplikasi ~0,5–1 GB, PostgreSQL ~0,5 GB, Caddy ~0,1 GB.
 
+> **Server sudah punya Nginx untuk website lain?** (mis. VPS Hostinger `slonestapp.my.id`)
+> Jangan matikan Nginx — ikuti **[Opsi B: pakai Nginx yang sudah ada](#opsi-b-pakai-nginx-yang-sudah-ada)**
+> di bawah. Langkah 0–3 tetap sama, hanya langkah 4 yang berbeda.
+
 ---
 
 ## 0. Yang harus disiapkan dulu
@@ -91,6 +95,63 @@ BASE_URL=https://DOMAIN-KAMU npm run test:smoke -w slonest-pwa
 ```
 
 Semua harus `PASS`. Data tes otomatis dihapus.
+
+---
+
+## Opsi B: pakai Nginx yang sudah ada
+
+Untuk server yang sudah menjalankan Nginx (website lain tetap jalan). Caddy tidak
+dipakai; Nginx yang menangani HTTPS lewat Certbot dan meneruskan ke Slonest.
+
+**1. Cek port 3000 belum dipakai aplikasi lain**
+
+```bash
+sudo ss -ltnp | grep :3000
+```
+
+Kalau ada isinya, isi `APP_HOST_PORT` dengan port lain (mis. `3100`) di
+`deploy/.env.production`, dan ganti `proxy_pass http://127.0.0.1:3000` di
+`deploy/nginx/slonestapp.my.id.conf` dengan port yang sama.
+
+**2. Jalankan Slonest (tanpa Caddy)**
+
+```bash
+docker compose -f docker-compose.prod.yml -f deploy/docker-compose.nginx.yml \
+  --env-file deploy/.env.production up -d --build
+curl http://127.0.0.1:3000/api/health   # harus {"status":"ok",...}
+```
+
+Aplikasi hanya terbuka di `127.0.0.1` (dalam server), tidak langsung ke internet.
+
+**3. Pasang site Nginx**
+
+```bash
+sudo cp deploy/nginx/slonestapp.my.id.conf /etc/nginx/sites-available/
+sudo ln -s /etc/nginx/sites-available/slonestapp.my.id.conf /etc/nginx/sites-enabled/
+sudo nginx -t                    # WAJIB "syntax is ok" sebelum lanjut
+sudo systemctl reload nginx      # reload, bukan restart: website lain tidak terputus
+```
+
+Kalau `nginx -t` gagal, **jangan reload**. Hapus link-nya
+(`sudo rm /etc/nginx/sites-enabled/slonestapp.my.id.conf`) lalu kirim pesan error-nya.
+
+**4. HTTPS dengan Certbot**
+
+```bash
+sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d slonestapp.my.id --redirect
+```
+
+Certbot menambahkan HTTPS ke site Slonest saja dan memperpanjang sertifikat otomatis.
+
+**5. Cek dari luar**
+
+```bash
+curl https://slonestapp.my.id/api/health
+```
+
+Perintah `docker compose` lain di panduan ini (logs, update, backup) untuk Opsi B
+cukup ditambah `-f deploy/docker-compose.nginx.yml` setelah `-f docker-compose.prod.yml`.
 
 ---
 

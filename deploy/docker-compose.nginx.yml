@@ -1,0 +1,18 @@
+# Override untuk server yang SUDAH punya Nginx (dipakai bersama website lain).
+# Caddy tidak dijalankan; Nginx di host yang menangani HTTPS (Certbot) lalu
+# meneruskan ke aplikasi di 127.0.0.1:${APP_HOST_PORT:-3000}.
+#
+#   docker compose -f docker-compose.prod.yml -f deploy/docker-compose.nginx.yml \
+#     --env-file deploy/.env.production up -d --build
+#
+# Panduan: docs/deploy.md bagian "Opsi B".
+
+services:
+  caddy:
+    # Tidak dipakai di mode Nginx (hanya jalan jika profile "caddy" diaktifkan)
+    profiles: ["caddy"]
+
+  app:
+    ports:
+      # Hanya bisa diakses dari server itu sendiri (oleh Nginx), bukan dari internet
+      - "127.0.0.1:${APP_HOST_PORT:-3000}:3000"
