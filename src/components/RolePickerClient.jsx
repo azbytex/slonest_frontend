@@ -19,15 +19,7 @@ export function RolePickerClient() {
 
     return (<MobileAppShell surfaceClassName="bg-surface">
       <div className="flex-1 bg-surface flex flex-col justify-between px-gutter-lg py-10 gap-gutter-lg overflow-hidden animate-screen-enter">
-        {/* Minimal Top Corner Link for Desktop Simulator Preview */}
-        <header className="flex items-center justify-end min-h-[36px]">
-          <Link href="/simulasi" onClick={() => triggerSoftHaptic()} className="inline-flex items-center gap-1.5 rounded-full bg-surface-soft border border-on-surface/10 px-3 py-1.5 font-body text-label-sm text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">
-            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-              devices
-            </span>
-            <span>Simulasi 2 Layar</span>
-          </Link>
-        </header>
+        <div className="min-h-[12px]" aria-hidden="true"/>
 
         {/* Centered Sloth Mascot & Title */}
         <main className="flex-1 flex flex-col items-center justify-center text-center gap-gutter-md py-gutter-md">
