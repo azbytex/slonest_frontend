@@ -283,7 +283,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
                 haloBg: 'bg-on-surface/15',
                 circleLabel: 'Buka Layar',
                 badgeText: 'Gelap Total',
-                badgeClass: 'bg-on-surface/10 text-on-surface',
+                badgeClass: 'text-on-surface',
                 stepLevel: 2,
             };
         }
@@ -295,7 +295,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
                 haloBg: 'bg-mint-meadow/20',
                 circleLabel: 'Lanjut Reda',
                 badgeText: 'Ketuk',
-                badgeClass: 'bg-warm-coral-tint text-on-warm-coral-tint',
+                badgeClass: 'text-warm-coral',
                 stepLevel: 1,
             };
         }
@@ -307,7 +307,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
                 haloBg: 'bg-mint-meadow/20',
                 circleLabel: 'Lanjut Reda',
                 badgeText: 'Nego 2M',
-                badgeClass: 'bg-butter-yellow-tint text-on-butter-yellow-tint',
+                badgeClass: 'text-on-butter-yellow-tint',
                 stepLevel: 1,
             };
         }
@@ -319,7 +319,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
                 haloBg: 'bg-sky-blue/20',
                 circleLabel: 'Foto Benda',
                 badgeText: 'Reda',
-                badgeClass: 'bg-mint-meadow-tint text-on-mint-meadow-tint',
+                badgeClass: 'text-sage-green',
                 stepLevel: 2,
             };
         }
@@ -331,7 +331,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
                 haloBg: 'bg-sage-green/20',
                 circleLabel: 'Sesi Baru',
                 badgeText: 'Beralih',
-                badgeClass: 'bg-sky-blue-tint text-on-sky-blue-tint',
+                badgeClass: 'text-sky-blue',
                 stepLevel: 3,
             };
         }
@@ -343,7 +343,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
                 haloBg: 'bg-sage-green/20',
                 circleLabel: 'Sesi Baru',
                 badgeText: 'Simpan',
-                badgeClass: 'bg-mint-meadow-tint text-on-mint-meadow-tint',
+                badgeClass: 'text-sage-green',
                 stepLevel: 4,
             };
         }
@@ -355,8 +355,8 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
             circleLabel: 'Ketuk Jeda',
             badgeText: roomState.anakConnected ? 'Terhubung' : 'Menunggu Anak',
             badgeClass: roomState.anakConnected
-                ? 'bg-mint-meadow-tint text-on-mint-meadow-tint'
-                : 'bg-surface-soft text-on-surface-muted',
+                ? 'text-sage-green'
+                : 'text-on-surface-muted',
             stepLevel: 0,
         };
     })();
@@ -445,7 +445,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
         <footer className="w-full flex flex-col gap-gutter-xs pb-1 shrink-0">
           <div className="flex items-center justify-between">
             <span className="font-body text-label-sm text-on-surface-muted">Fase Transisi</span>
-            <span className={`rounded-full px-3 py-0.5 font-body text-label-sm ${statusConfig.badgeClass}`}>
+            <span className={`font-body text-label-sm ${statusConfig.badgeClass}`}>
               {statusConfig.badgeText}
             </span>
           </div>
