@@ -1,7 +1,10 @@
 import { buildDummyStoryForCategory } from '@/lib/dummyStory';
 import { readJsonLimited } from '@/lib/readJson';
 export const dynamic = 'force-dynamic';
-const CIRCUIT_TIMEOUT_MS = 6000;
+// Batas tunggu token pertama sebelum beralih ke cerita cadangan (STORY_TIMEOUT_S)
+const CIRCUIT_TIMEOUT_MS = Math.max(2, Number.parseFloat(process.env.STORY_TIMEOUT_S || '6') || 6) * 1000;
+// Harus sama dengan pemanasan model di server.mjs, kalau beda Ollama memuat ulang model
+const OLLAMA_NUM_CTX = 512;
 const TOTAL_TIMEOUT_MS = 25000;
 const BREAKER_SLOW_MS = 10000;
 const BREAKER_ERROR_MS = 30000;
@@ -72,8 +75,10 @@ export async function POST(req) {
                         model: process.env.OLLAMA_MODEL || 'qwen2.5:3b',
                         prompt,
                         stream: true,
+                        // Model tetap di RAM (memuat ulang butuh ~6 detik di CPU)
+                        keep_alive: -1,
                         options: {
-                            num_ctx: 512,
+                            num_ctx: OLLAMA_NUM_CTX,
                             num_predict: 130,
                             temperature: 0.7,
                             top_p: 0.9,

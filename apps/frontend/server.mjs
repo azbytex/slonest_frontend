@@ -667,6 +667,44 @@ app.prepare().then(async () => {
     httpServer.listen(port, onListening);
   }
 
+  // Pemanasan model AI: muat ke RAM saat start & cek berkala, TANPA batas 6 detik.
+  // Di CPU, memuat model butuh ~6 detik; kalau hanya dimuat oleh permintaan cerita
+  // (yang dibatalkan setelah 6 detik), model tidak pernah sempat tinggal di RAM.
+  const ollamaBase = (process.env.OLLAMA_URL || '').replace(/\/+$/, '');
+  if (ollamaBase) {
+    let warming = false;
+    let ollamaWarmLogged = false;
+    const warmOllama = async () => {
+      if (warming) return;
+      warming = true;
+      try {
+        const res = await fetch(`${ollamaBase}/api/generate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          // Prompt kosong = hanya memuat model; num_ctx sama dengan /api/story
+          body: JSON.stringify({
+            model: process.env.OLLAMA_MODEL || 'qwen2.5:3b',
+            prompt: '',
+            keep_alive: -1,
+            options: { num_ctx: 512 },
+          }),
+          signal: AbortSignal.timeout(180000),
+        });
+        await res.text();
+        if (res.ok && !ollamaWarmLogged) {
+          ollamaWarmLogged = true;
+          console.log('> Model AI siap di RAM.');
+        }
+      } catch {
+        // Ollama belum siap / model belum diunduh: dicoba lagi di putaran berikutnya
+      } finally {
+        warming = false;
+      }
+    };
+    setTimeout(warmOllama, 3000).unref();
+    setInterval(warmOllama, 4 * 60 * 1000).unref();
+  }
+
   // Mati dengan rapi saat restart/deploy (PM2, Docker, systemd kirim SIGTERM)
   let shuttingDown = false;
   const shutdown = (signal) => {

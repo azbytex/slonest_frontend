@@ -43,6 +43,7 @@ services:
       PGSSLMODE: disable
       OLLAMA_URL: http://ollama:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+      STORY_TIMEOUT_S: ${STORY_TIMEOUT_S:-6}
       NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${NEXT_PUBLIC_VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:hello@slonest.app}
@@ -85,7 +86,8 @@ services:
     restart: unless-stopped
     environment:
       OLLAMA_KEEP_ALIVE: "-1"
-      OLLAMA_NUM_PARALLEL: "2"
+      # 1 cerita sekaligus: di CPU sedikit, 2 paralel membuat keduanya lambat
+      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-1}
       OLLAMA_MAX_LOADED_MODELS: "1"
     volumes:
       - ollama_data:/root/.ollama
@@ -93,6 +95,8 @@ services:
       resources:
         limits:
           memory: 4G
+          # Sisakan CPU untuk aplikasi & pairing HP (server 2 CPU -> Ollama maks. 1.5)
+          cpus: "${OLLAMA_CPUS:-1.5}"
 
   # Sekali jalan: unduh model cerita ke volume Ollama, lalu berhenti
   ollama-pull:
