@@ -89,23 +89,20 @@ const handleAutoPair = () => {
         <button type="button" onClick={() => setActiveMobileTab('ibu')} className={`rounded-full px-4 py-2 font-headline text-label-lg ${activeMobileTab === 'ibu'
             ? 'bg-warm-coral text-white'
             : 'bg-surface text-on-surface-muted border border-on-surface/10'}`}>
-          Layar Ibu
+          Ibu
         </button>
         <button type="button" onClick={() => setActiveMobileTab('anak')} className={`rounded-full px-4 py-2 font-headline text-label-lg ${activeMobileTab === 'anak'
             ? 'bg-sage-green text-white'
             : 'bg-surface text-on-surface-muted border border-on-surface/10'}`}>
-          Layar Anak
+          Anak
         </button>
       </div>
 
       {/* Side-by-Side 9:19.5 Phone Mockups */}
       <main className="flex-1 flex flex-col lg:flex-row items-center justify-center gap-6 lg:gap-4 p-4 md:p-6">
-        {/* Left: Layar Ibu */}
+        {/* Left: Ibu */}
         <div className={`flex flex-col items-center gap-2.5 ${activeMobileTab === 'ibu' ? 'flex' : 'hidden lg:flex'}`}>
-          <div className="inline-flex items-center gap-2 rounded-full bg-surface border border-on-surface/10 px-4 py-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-warm-coral" aria-hidden="true"/>
-            <span className="font-body text-label-sm text-on-surface">Layar Ibu (/ibu)</span>
-          </div>
+          <span className="font-headline text-label-lg text-on-surface">Ibu</span>
           <div className="w-[375px] h-[760px] rounded-[40px] border-[8px] border-on-surface bg-surface overflow-hidden shadow-2xl relative flex flex-col">
             <div className="w-24 h-4 rounded-b-2xl bg-on-surface mx-auto shrink-0" aria-hidden="true"/>
             <div className="flex-1 overflow-hidden flex flex-col">
@@ -126,12 +123,9 @@ const handleAutoPair = () => {
           </svg>
         </div>
 
-        {/* Right: Layar Anak */}
+        {/* Right: Anak */}
         <div className={`flex flex-col items-center gap-2.5 ${activeMobileTab === 'anak' ? 'flex' : 'hidden lg:flex'}`}>
-          <div className="inline-flex items-center gap-2 rounded-full bg-surface border border-on-surface/10 px-4 py-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-mint-meadow" aria-hidden="true"/>
-            <span className="font-body text-label-sm text-on-surface">Layar Anak (/anak)</span>
-          </div>
+          <span className="font-headline text-label-lg text-on-surface">Anak</span>
           <div className="w-[375px] h-[760px] rounded-[40px] border-[8px] border-on-surface bg-surface overflow-hidden shadow-2xl relative flex flex-col">
             <div className="w-24 h-4 rounded-b-2xl bg-on-surface mx-auto shrink-0" aria-hidden="true"/>
             <div className="flex-1 overflow-hidden flex flex-col">
