@@ -2,6 +2,12 @@ import { buildDummyStoryForCategory } from '@/lib/dummyStory';
 import { readJsonLimited } from '@/lib/readJson';
 export const dynamic = 'force-dynamic';
 const CIRCUIT_TIMEOUT_MS = 6000;
+const TOTAL_TIMEOUT_MS = 25000;
+const BREAKER_SLOW_MS = 10000;
+const BREAKER_ERROR_MS = 30000;
+// Pemutus sirkuit bersama: saat Ollama mati/kewalahan, permintaan berikutnya
+// langsung memakai cerita cadangan (anak tidak menunggu, Ollama sempat pulih).
+const ollamaBreaker = (globalThis.__slonestOllamaBreaker ??= { openUntil: 0 });
 const MAX_OBJECT_NAME_CHARS = 60;
 /** Nama benda masuk ke prompt AI: buang baris baru, tanda kutip, dan batasi panjangnya. */
 function sanitizeObjectName(value) {
@@ -31,9 +37,14 @@ export async function POST(req) {
     const stream = new ReadableStream({
         async start(controller) {
             const abortController = new AbortController();
+            let timedOut = false;
+            // Batas tunggu sampai TOKEN PERTAMA (bukan sekadar header respons)
             const circuitTimer = setTimeout(() => {
+                timedOut = true;
                 abortController.abort();
             }, CIRCUIT_TIMEOUT_MS);
+            // Batas total agar cerita yang macet di tengah tidak menggantung
+            const totalTimer = setTimeout(() => abortController.abort(), TOTAL_TIMEOUT_MS);
             let emittedAnyChunk = false;
             const streamFallback = async () => {
                 const text = formatLocalFallbackStreamText(objectName);
@@ -44,6 +55,14 @@ export async function POST(req) {
                     await new Promise((r) => setTimeout(r, 38));
                 }
             };
+            // Ollama baru saja bermasalah: langsung pakai cerita cadangan
+            if (Date.now() < ollamaBreaker.openUntil) {
+                clearTimeout(circuitTimer);
+                clearTimeout(totalTimer);
+                await streamFallback();
+                controller.close();
+                return;
+            }
             try {
                 const res = await fetch(`${ollamaBase}/api/generate`, {
                     method: 'POST',
@@ -61,10 +80,11 @@ export async function POST(req) {
                         },
                     }),
                 });
-                clearTimeout(circuitTimer);
                 if (!res.ok || !res.body) {
+                    // Mis. model belum diunduh: jangan coba lagi selama 30 detik
+                    ollamaBreaker.openUntil = Date.now() + BREAKER_ERROR_MS;
+                    clearTimeout(circuitTimer);
                     await streamFallback();
-                    controller.close();
                     return;
                 }
                 const reader = res.body.getReader();
@@ -84,6 +104,10 @@ export async function POST(req) {
                         try {
                             const parsed = JSON.parse(trimmed);
                             if (parsed.response) {
+                                if (!emittedAnyChunk) {
+                                    clearTimeout(circuitTimer);
+                                    ollamaBreaker.openUntil = 0;
+                                }
                                 emittedAnyChunk = true;
                                 controller.enqueue(encoder.encode(parsed.response));
                             }
@@ -100,10 +124,13 @@ export async function POST(req) {
             catch {
                 clearTimeout(circuitTimer);
                 if (!emittedAnyChunk) {
+                    // Lambat (kewalahan) -> istirahat sebentar; tidak terjangkau -> lebih lama
+                    ollamaBreaker.openUntil = Date.now() + (timedOut ? BREAKER_SLOW_MS : BREAKER_ERROR_MS);
                     await streamFallback();
                 }
             }
             finally {
+                clearTimeout(totalTimer);
                 controller.close();
             }
         },
