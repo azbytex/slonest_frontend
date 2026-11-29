@@ -7,6 +7,7 @@ import { closeDb, initDb, insertSavedMemory } from './src/lib/db.js';
 import { familyIdFromKey } from './src/lib/familyAuth.js';
 import { checkPhoto, normalizeMemoryEntry } from './src/lib/memoryEntry.js';
 import { STORY_OPTIONS, buildStoryPrompt, msSinceOllamaUsed } from './src/lib/storyPrompt.js';
+import { sendFamilyPush } from './src/lib/pushSender.js';
 
 // Muat .env / .env.production sebelum membaca process.env di bawah.
 // Tanpa ini PORT, TRUST_PROXY, dll. dari file .env diabaikan (Next baru
@@ -90,6 +91,38 @@ setInterval(() => {
 }, JOIN_FAIL_WINDOW_MS).unref();
 
 const TOO_MANY_ATTEMPTS = 'Terlalu banyak percobaan kode. Tunggu beberapa menit lalu coba lagi ya.';
+
+// ── Notifikasi push ke HP Anak (tetap muncul saat anak membuka TikTok/YouTube) ──
+const PUSH_MESSAGES = {
+  ketuk: (room) => ({
+    type: 'ketuk',
+    title: 'Ketukan lembut dari Ibu',
+    body: room.parentNote || 'Ibu mengajak istirahat sebentar. Yuk buka Slonest.',
+    url: '/anak',
+  }),
+  gelap: () => ({
+    type: 'gelap',
+    title: 'Ibu minta layar istirahat',
+    body: 'Yuk taruh HP-nya sekarang. Layar Slonest sedang gelap, sampai jumpa nanti!',
+    url: '/anak',
+  }),
+};
+
+/**
+ * Kirim notifikasi ke semua HP Anak di keluarga room ini, lalu laporkan hasilnya
+ * ke HP Ibu yang memicu (agar Ibu tahu notifikasi benar-benar sampai).
+ */
+function notifyAnak(room, kind, ibuSocket) {
+  const familyId = familyIdFromKey(room.familyKey);
+  if (!familyId) return;
+  const payload = { ...PUSH_MESSAGES[kind](room), roomCode: room.code };
+  sendFamilyPush(familyId, payload, 'anak')
+    .then((result) => ibuSocket?.emit('push:result', { kind, ...result }))
+    .catch((err) => {
+      console.error('[push]', err.message);
+      ibuSocket?.emit('push:result', { kind, configured: true, total: 0, sent: 0, error: true });
+    });
+}
 
 const FAMILY_KEY_PATTERN = /^[a-f0-9]{32}$/;
 
@@ -429,6 +462,7 @@ app.prepare().then(async () => {
       const state = serializeRoom(room);
       io.to(code).emit('phase:ketuk', { message: room.parentNote, state });
       io.to(code).emit('room:state', state);
+      if (socket.data.role === 'ibu') notifyAnak(room, 'ketuk', socket);
     });
 
     on('ketuk:nego', (payload) => {
@@ -500,6 +534,7 @@ app.prepare().then(async () => {
       if (!room) return;
 
       const active = Boolean(payload?.active);
+      const turningOn = active && !room.darkModeActive;
       if (active) {
         clearNegoTimer(code);
         clearRedaTimer(code);
@@ -507,6 +542,7 @@ app.prepare().then(async () => {
       if (active && !room.darkModeActive && room.phase !== 'emergency_dark') {
         room.phaseBeforeDark = room.phase;
       }
+      if (turningOn && socket.data.role === 'ibu') notifyAnak(room, 'gelap', socket);
       room.darkModeActive = active;
       if (!active) room.darkAcked = false;
       room.phase = active ? 'emergency_dark' : room.phaseBeforeDark || 'connected';

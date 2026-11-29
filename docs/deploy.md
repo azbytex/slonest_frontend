@@ -205,6 +205,37 @@ Semua harus `PASS`. Data tes otomatis dihapus.
 
 ---
 
+## Notifikasi ke HP Anak (Ketuk Jeda & Mode Gelap)
+
+Agar HP Anak tetap menerima peringatan dari Ibu walau sedang membuka TikTok /
+YouTube, server butuh kunci VAPID. Cukup sekali (kunci dibuat di server sendiri):
+
+```bash
+cd ~/app/slonest
+KEYS=$(slonest exec -T app node -e "const k=require('web-push').generateVAPIDKeys(); console.log(k.publicKey+' '+k.privateKey)")
+PUB=${KEYS% *}; PRIV=${KEYS#* }
+sed -i "s|^NEXT_PUBLIC_VAPID_PUBLIC_KEY=.*|NEXT_PUBLIC_VAPID_PUBLIC_KEY=$PUB|; s|^VAPID_PRIVATE_KEY=.*|VAPID_PRIVATE_KEY=$PRIV|" deploy/.env.production
+grep -c "^VAPID_PRIVATE_KEY=." deploy/.env.production   # harus 1
+slonest up -d app
+```
+
+Jangan ganti kunci ini lagi setelah dipakai; kalau diganti, setiap HP Anak harus
+membuka Slonest sekali agar langganannya diperbarui otomatis.
+
+Di HP Anak, ketuk **Aktifkan Nada** lalu izinkan notifikasi. Catatan:
+
+- **Android (Chrome):** langsung bisa. Pastikan notifikasi Chrome tidak dimatikan
+  dan Chrome tidak dibatasi penghemat baterai.
+- **iPhone (iOS 16.4+):** wajib pasang Slonest ke Layar Utama dulu (Bagikan →
+  Tambahkan ke Layar Utama) lalu buka dari ikon itu.
+- Suara memakai suara notifikasi bawaan HP; Mode Gelap memakai getar lebih panjang
+  dan tetap di layar sampai disentuh.
+- Aplikasi web tidak bisa menggelapkan layar aplikasi lain; layar gelap tampil saat
+  anak membuka Slonest dari notifikasi.
+
+Setelah Ibu menekan Ketuk Jeda / Mode Gelap, layar Ibu menampilkan apakah
+notifikasi terkirim ke HP Anak.
+
 ## Perintah harian (bisa dari folder mana pun)
 
 | Perlu apa | Perintah |

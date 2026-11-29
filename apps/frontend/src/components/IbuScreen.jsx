@@ -45,6 +45,9 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
     });
     const [copied, setCopied] = useState(false);
     const [persistedMemories, setPersistedMemories] = useState([]);
+    // Hasil kirim notifikasi ke HP Anak (dilaporkan server setelah Ketuk / Mode Gelap)
+    const [pushInfo, setPushInfo] = useState(null);
+    const pushInfoTimerRef = useRef(null);
     const refreshPersistedMemories = useCallback(async () => {
         try {
             const res = await fetch('/api/memories', { cache: 'no-store', headers: memoriesHeaders(embedded) });
@@ -103,6 +106,29 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
         socket.on('nego:tick', handleNegoTick);
         socket.on('reda:tick', handleRedaTick);
         socket.on('memories:sync', handleMemoriesSync);
+        const handlePushResult = (result) => {
+            if (!result)
+                return;
+            let text;
+            let tone = 'ok';
+            if (!result.configured) {
+                text = 'Notifikasi belum diaktifkan di server, sinyal hanya tampil di layar Slonest.';
+                tone = 'warn';
+            }
+            else if (result.sent > 0) {
+                text = result.kind === 'gelap'
+                    ? 'Notifikasi mode gelap terkirim ke HP Anak.'
+                    : 'Notifikasi ketukan terkirim ke HP Anak.';
+            }
+            else {
+                text = 'HP Anak belum mengaktifkan notifikasi. Minta anak ketuk "Aktifkan Nada" di layar Slonest.';
+                tone = 'warn';
+            }
+            setPushInfo({ text, tone });
+            window.clearTimeout(pushInfoTimerRef.current);
+            pushInfoTimerRef.current = window.setTimeout(() => setPushInfo(null), 6000);
+        };
+        socket.on('push:result', handlePushResult);
         // WiFi putus-sambung: setelah tersambung lagi, masuk ulang ke room yang sama
         const handleReconnect = () => {
             const code = activeCodeRef.current;
@@ -170,7 +196,9 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
             socket.off('nego:tick', handleNegoTick);
             socket.off('reda:tick', handleRedaTick);
             socket.off('memories:sync', handleMemoriesSync);
+            socket.off('push:result', handlePushResult);
             socket.off('connect', handleReconnect);
+            window.clearTimeout(pushInfoTimerRef.current);
         };
     }, [socketChannel, storageKey, refreshPersistedMemories]);
     const handleCopyCode = async () => {
@@ -204,21 +232,10 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
         if (!roomState.code)
             return;
         triggerSoftHaptic(16);
+        // Server otomatis mengirim notifikasi ke HP Anak & melaporkan hasilnya (push:result)
         getSocket(socketChannel).emit('phase:ketuk', {
             code: roomState.code,
             message: 'Ibu mengajak istirahat sebentar. Tuntaskan satu tontonan dengan tenang.',
-        });
-        fetch('/api/push/send', {
-            method: 'POST',
-            headers: memoriesHeaders(embedded, { 'Content-Type': 'application/json' }),
-            body: JSON.stringify({
-                roomCode: roomState.code,
-                title: 'Slonest — Sapaan Lembut Ibu',
-                body: 'Ibu mengajak istirahat sebentar. Tuntaskan satu tontonan dengan tenang.',
-                url: '/anak',
-            }),
-        }).catch(() => {
-            // Best-effort push
         });
     };
     const handlePrimaryCircleAction = () => {
@@ -459,6 +476,10 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
               <span className={`w-5 h-5 rounded-full bg-surface transition-transform duration-state-change ${isDark ? 'translate-x-5' : 'translate-x-0'}`}/>
             </span>
           </button>
+
+          {pushInfo ? (<p role="status" className={`w-full rounded-2xl px-4 py-2 font-body text-label-sm ${pushInfo.tone === 'ok' ? 'bg-mint-meadow-tint text-on-mint-meadow-tint' : 'bg-warm-coral-tint text-on-warm-coral-tint'}`}>
+              {pushInfo.text}
+            </p>) : null}
         </main>
 
         {/* Bottom 4-Phase Progress Indicator + Synced Story Preview */}

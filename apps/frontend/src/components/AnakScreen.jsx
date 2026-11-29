@@ -6,12 +6,12 @@ import { AnakPairingView } from '@/components/AnakPairingView';
 import { AnakRedaView } from '@/components/AnakRedaView';
 import { DarkModeView } from '@/components/DarkModeView';
 import { MobileAppShell } from '@/components/MobileAppShell';
-import { subscribeToWebPush } from '@/components/PwaPushRegistrar';
+import { subscribeToWebPush, syncExistingWebPush } from '@/components/PwaPushRegistrar';
 import { ScrapbookGallery } from '@/components/ScrapbookSheet';
 import { buildDummyStoryForCategory } from '@/lib/dummyStory';
 import { playGentleChime } from '@/lib/gentleAudio';
 import { triggerSoftHaptic } from '@/lib/haptics';
-import { memoriesHeaders, setFamilyKey } from '@/lib/familyKey';
+import { getFamilyKey, memoriesHeaders, setFamilyKey } from '@/lib/familyKey';
 import { getSocket } from '@/lib/socket';
 import { finalizeStory, parseStoryAndQuestion } from '@/lib/storyText';
 import { detectDominantObject, preloadYoloModel } from '@/lib/yolo';
@@ -114,12 +114,31 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         }
     }, [embedded]);
     // Kunci keluarga dikirim server hanya ke HP yang berhasil pairing
+    // Kalau izin notifikasi sudah pernah diberikan, perbarui langganan di server
+    // secara diam-diam (keluarga terbaru & kunci server terbaru), tanpa dialog izin.
+    const pushSyncingRef = useRef(false);
+    const syncPush = useCallback(() => {
+        if (pushSyncingRef.current)
+            return;
+        pushSyncingRef.current = true;
+        syncExistingWebPush('anak', embedded)
+            .then((result) => {
+            if (result.ok) {
+                setPushStatus('enabled');
+                setPushNote('');
+            }
+        })
+            .finally(() => {
+            pushSyncingRef.current = false;
+        });
+    }, [embedded]);
     const adoptFamilyKey = useCallback((res) => {
         if (res?.familyKey) {
             setFamilyKey(res.familyKey, embedded);
             refreshPersistedMemories();
+            syncPush();
         }
-    }, [embedded, refreshPersistedMemories]);
+    }, [embedded, refreshPersistedMemories, syncPush]);
     const submitJoinCode = useCallback((code) => {
         if (!/^\d{4}$/.test(code)) {
             setJoinError('Masukkan 4 angka kode dari HP Ibu ya.');
@@ -141,6 +160,11 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
             onStateChange?.(res.state);
         });
     }, [embedded, onStateChange, adoptFamilyKey]);
+    useEffect(() => {
+        // Saat aplikasi dibuka: tampilkan "Nada Aktif" & segarkan langganan notifikasi
+        if (getFamilyKey(embedded))
+            syncPush();
+    }, [embedded, syncPush]);
     useEffect(() => {
         refreshPersistedMemories();
         const socket = getSocket(socketChannel);

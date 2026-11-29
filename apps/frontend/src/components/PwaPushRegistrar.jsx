@@ -11,46 +11,98 @@ function urlBase64ToUint8Array(base64String) {
     }
     return outputArray;
 }
+function isIos() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function isStandalone() {
+    return window.matchMedia('(display-mode: standalone)').matches || Boolean(window.navigator.standalone);
+}
+function sameKey(subscription, publicKeyBytes) {
+    const current = subscription?.options?.applicationServerKey;
+    if (!current)
+        return true; // browser tidak memberi tahu kuncinya: anggap sama
+    const a = new Uint8Array(current);
+    if (a.length !== publicKeyBytes.length)
+        return false;
+    return a.every((v, i) => v === publicKeyBytes[i]);
+}
+async function fetchPublicKey() {
+    const keyRes = await fetch('/api/push/subscribe', { cache: 'no-store' });
+    const keyData = (await keyRes.json());
+    return keyData.publicKey || '';
+}
+/** Pastikan langganan memakai kunci VAPID server saat ini, lalu kirim ke server. */
+async function ensureSubscriptionSaved(registration, role, embedded) {
+    const publicKey = await fetchPublicKey();
+    if (!publicKey) {
+        return { ok: false, reason: 'Notifikasi belum diaktifkan di server.' };
+    }
+    const keyBytes = urlBase64ToUint8Array(publicKey);
+    let subscription = await registration.pushManager.getSubscription();
+    if (subscription && !sameKey(subscription, keyBytes)) {
+        // Kunci server berganti: langganan lama tidak akan pernah menerima notifikasi
+        await subscription.unsubscribe().catch(() => { });
+        subscription = null;
+    }
+    if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: keyBytes,
+        });
+    }
+    const res = await fetch('/api/push/subscribe', {
+        method: 'POST',
+        headers: memoriesHeaders(embedded, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ role, subscription: subscription.toJSON() }),
+    });
+    if (!res.ok) {
+        return { ok: false, reason: 'Gagal menyimpan langganan notifikasi ke server.' };
+    }
+    return { ok: true };
+}
+/** Dipanggil saat anak menekan "Aktifkan Nada" (meminta izin notifikasi). */
 export async function subscribeToWebPush(roomCode, role = 'anak', embedded = false) {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) {
-        return { ok: false, reason: 'Browser ini belum mendukung notifikasi push latar belakang.' };
+        if (typeof window !== 'undefined' && isIos() && !isStandalone()) {
+            return {
+                ok: false,
+                reason: 'Di iPhone, pasang Slonest ke Layar Utama dulu (ikon Bagikan → Tambahkan ke Layar Utama), lalu buka Slonest dari ikon itu dan aktifkan nada lagi.',
+            };
+        }
+        return { ok: false, reason: 'Browser ini belum mendukung notifikasi latar belakang. Coba pakai Chrome.' };
     }
     try {
         const permission = await Notification.requestPermission();
         if (permission !== 'granted') {
-            return { ok: false, reason: 'Izin notifikasi belum diberikan.' };
+            return {
+                ok: false,
+                reason: 'Izin notifikasi ditolak. Buka pengaturan situs di browser, izinkan Notifikasi, lalu coba lagi.',
+            };
         }
         const registration = await navigator.serviceWorker.ready;
-        let subscription = await registration.pushManager.getSubscription();
-        if (!subscription) {
-            const keyRes = await fetch('/api/push/subscribe');
-            const keyData = (await keyRes.json());
-            const publicKey = keyData.publicKey || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '';
-            if (!publicKey) {
-                return { ok: false, reason: 'VAPID public key belum tersedia.' };
-            }
-            const appServerKey = urlBase64ToUint8Array(publicKey);
-            subscription = await registration.pushManager.subscribe({
-                userVisibleOnly: true,
-                applicationServerKey: appServerKey.buffer,
-            });
-        }
-        const res = await fetch('/api/push/subscribe', {
-            method: 'POST',
-            headers: memoriesHeaders(embedded, { 'Content-Type': 'application/json' }),
-            body: JSON.stringify({
-                roomCode,
-                role,
-                subscription: subscription.toJSON(),
-            }),
-        });
-        if (!res.ok) {
-            return { ok: false, reason: 'Gagal menyimpan langganan push ke server.' };
-        }
-        return { ok: true };
+        return await ensureSubscriptionSaved(registration, role, embedded);
     }
     catch {
-        return { ok: false, reason: 'Tidak dapat mengaktifkan sinyal notifikasi saat ini.' };
+        return { ok: false, reason: 'Tidak dapat mengaktifkan notifikasi saat ini. Coba lagi sebentar.' };
+    }
+}
+/**
+ * Dipanggil diam-diam saat aplikasi dibuka / setelah pairing: kalau izin sudah
+ * pernah diberikan, perbarui langganan di server (keluarga terbaru, kunci terbaru).
+ * Tidak pernah memunculkan dialog izin.
+ */
+export async function syncExistingWebPush(role = 'anak', embedded = false) {
+    try {
+        if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window))
+            return { ok: false };
+        if (Notification.permission !== 'granted')
+            return { ok: false };
+        const registration = await navigator.serviceWorker.ready;
+        return await ensureSubscriptionSaved(registration, role, embedded);
+    }
+    catch {
+        return { ok: false };
     }
 }
 export function PwaPushRegistrar() {

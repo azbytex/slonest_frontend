@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slonest-pwa-v5';
+const CACHE_NAME = 'slonest-pwa-v6';
 
 const REQUIRED_ASSETS = [
   '/',
@@ -92,10 +92,27 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-// Gentle Web Push handler when Ibu sends Ketuk signal
+// Notifikasi dari Ibu (Ketuk Jeda / Mode Gelap). Tetap muncul walau anak sedang
+// membuka aplikasi lain (TikTok, YouTube, dll). Suara = suara notifikasi bawaan HP
+// (browser tidak mengizinkan suara khusus saat aplikasi tertutup); getar dibedakan.
+const PUSH_STYLES = {
+  ketuk: {
+    tag: 'slonest-ketuk',
+    vibrate: [200, 100, 200],
+    requireInteraction: false,
+  },
+  // Mode Gelap: peringatan lebih tegas, tetap di layar sampai disentuh anak
+  gelap: {
+    tag: 'slonest-gelap',
+    vibrate: [500, 200, 500, 200, 800],
+    requireInteraction: true,
+  },
+};
+
 self.addEventListener('push', (event) => {
   let payload = {
-    title: 'Slonest — Sapaan Lembut Ibu',
+    type: 'ketuk',
+    title: 'Ketukan lembut dari Ibu',
     body: 'Sebentar lagi kita main bareng Ibu, yuk!',
     url: '/anak',
     roomCode: '',
@@ -110,14 +127,18 @@ self.addEventListener('push', (event) => {
     }
   }
 
+  const style = PUSH_STYLES[payload.type] || PUSH_STYLES.ketuk;
+
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
-      tag: 'slonest-ketuk',
+      tag: style.tag,
       renotify: true,
       silent: false,
+      vibrate: style.vibrate,
+      requireInteraction: style.requireInteraction,
       data: {
         url: payload.url || '/anak',
         roomCode: payload.roomCode || '',

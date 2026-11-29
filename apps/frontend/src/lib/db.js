@@ -99,6 +99,21 @@ async function ensureSchema() {
         CREATE INDEX IF NOT EXISTS idx_memories_family_created_at
         ON memories (family_id, created_at DESC);
       `);
+      // Langganan notifikasi push HP Anak/Ibu. Disimpan di database agar tidak
+      // hilang saat server restart / deploy. Satu endpoint = satu browser/HP.
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS push_subscriptions (
+          endpoint     TEXT PRIMARY KEY,
+          family_id    TEXT NOT NULL,
+          role         TEXT NOT NULL,
+          subscription TEXT NOT NULL,
+          updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+      await pool.query(`
+        CREATE INDEX IF NOT EXISTS idx_push_family_role
+        ON push_subscriptions (family_id, role);
+      `);
     })().catch((err) => {
       globalThis.__slonestPgInitPromise = null;
       throw err;
@@ -222,4 +237,60 @@ export async function clearAllSavedMemories(familyId) {
   await ensureSchema();
   const pool = getPool();
   await pool.query('DELETE FROM memories WHERE family_id = $1', [familyId]);
+}
+
+// ── Langganan notifikasi push ────────────────────────────────────────────
+
+/**
+ * Simpan/perbarui langganan. Endpoint yang sama pindah ke keluarga terbaru
+ * (mis. HP Anak dipasangkan ke keluarga lain).
+ * @param {string} familyId
+ * @param {'anak' | 'ibu'} role
+ * @param {{ endpoint: string, keys: { p256dh: string, auth: string } }} subscription
+ */
+export async function savePushSubscription(familyId, role, subscription) {
+  assertFamilyId(familyId);
+  await ensureSchema();
+  const pool = getPool();
+  await pool.query(
+    `INSERT INTO push_subscriptions (endpoint, family_id, role, subscription, updated_at)
+     VALUES ($1, $2, $3, $4, NOW())
+     ON CONFLICT (endpoint) DO UPDATE SET
+       family_id    = EXCLUDED.family_id,
+       role         = EXCLUDED.role,
+       subscription = EXCLUDED.subscription,
+       updated_at   = NOW()`,
+    [subscription.endpoint, familyId, role, JSON.stringify(subscription)]
+  );
+}
+
+/**
+ * @param {string} familyId
+ * @param {'anak' | 'ibu'} role
+ * @returns {Promise<Array<{ endpoint: string, keys: { p256dh: string, auth: string } }>>}
+ */
+export async function listPushSubscriptions(familyId, role) {
+  assertFamilyId(familyId);
+  await ensureSchema();
+  const pool = getPool();
+  const { rows } = await pool.query(
+    'SELECT subscription FROM push_subscriptions WHERE family_id = $1 AND role = $2',
+    [familyId, role]
+  );
+  return rows
+    .map((r) => {
+      try {
+        return JSON.parse(r.subscription);
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean);
+}
+
+/** Hapus langganan yang sudah tidak berlaku (push service menjawab 404/410). */
+export async function deletePushSubscription(endpoint) {
+  await ensureSchema();
+  const pool = getPool();
+  await pool.query('DELETE FROM push_subscriptions WHERE endpoint = $1', [endpoint]);
 }
