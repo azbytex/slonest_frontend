@@ -76,7 +76,7 @@ export function ScrapbookGallery({ memories, redaDurationMin = 2, eyebrow = 'Fas
                 triggerSoftHaptic();
                 setSelected(featured);
             }} className="w-full rounded-xl bg-surface-soft p-gutter-lg flex flex-col items-center gap-gutter-sm hover:bg-surface-soft/80 active:scale-[0.99] transition-all shrink-0">
-            <img src={featured.photoDataUrl || '/images/step_04_simpan.png'} alt={`Cerita ${featured.objectName}`} className={`object-contain rounded-md ${featured.photoDataUrl?.startsWith('data:') ? 'w-32 h-32 object-cover' : 'w-36 h-auto'}`}/>
+            {featured.photoDataUrl?.startsWith('data:') ? (<div className="w-full h-44 rounded-lg overflow-hidden bg-surface"><img src={featured.photoDataUrl} alt={`Cerita ${featured.objectName}`} className="w-full h-full object-cover"/></div>) : (<img src={featured.photoDataUrl || '/images/step_04_simpan.png'} alt={`Cerita ${featured.objectName}`} className="w-36 h-auto object-contain rounded-md"/>)}
             <div className="flex flex-col gap-0.5">
               <span className="font-headline text-headline-sm text-on-surface">
                 Cerita {featured.objectName}
@@ -120,18 +120,16 @@ export function ScrapbookGallery({ memories, redaDurationMin = 2, eyebrow = 'Fas
       {selected ? (<div className="absolute inset-0 z-40 flex flex-col justify-end bg-on-surface/35" onClick={() => setSelected(null)}>
           <div className="animate-bottom-sheet rounded-t-xl bg-surface p-gutter-lg flex flex-col gap-gutter-md max-h-[82%] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="w-10 h-1 rounded-full bg-on-surface/15 mx-auto shrink-0" aria-hidden="true"/>
-            <div className="flex items-center gap-3">
-              <div className="w-16 h-16 rounded-md bg-surface-soft p-1.5 border border-on-surface/10 shrink-0 overflow-hidden flex items-center justify-center">
-                <img src={selected.photoDataUrl || '/images/step_04_simpan.png'} alt={selected.objectName} className="w-full h-full rounded-sm object-cover"/>
-              </div>
-              <div>
-                <span className="inline-flex rounded-full bg-mint-meadow-tint text-on-mint-meadow-tint px-3 py-0.5 font-body text-label-sm">
-                  {selected.objectName}
-                </span>
-                <p className="font-body text-label-sm text-on-surface-muted mt-1">
-                  {formatRelativeDate(selected.createdAt)}
-                </p>
-              </div>
+            <div className="w-full h-48 rounded-lg overflow-hidden bg-surface-soft border border-on-surface/10 flex items-center justify-center shrink-0">
+              <img src={selected.photoDataUrl || '/images/step_04_simpan.png'} alt={selected.objectName} className={selected.photoDataUrl?.startsWith('data:') ? 'w-full h-full object-cover' : 'w-36 h-auto object-contain'}/>
+            </div>
+            <div>
+              <h2 className="font-headline text-headline-sm font-bold text-on-surface leading-snug">
+                {selected.objectName}
+              </h2>
+              <p className="font-body text-label-sm text-on-surface-muted mt-0.5">
+                {formatRelativeDate(selected.createdAt)}
+              </p>
             </div>
             <p className="font-body text-body-md text-on-surface">{selected.storyText}</p>
             <div className="rounded-md bg-butter-yellow-tint text-on-butter-yellow-tint p-gutter-md flex flex-col gap-gutter-xs">
