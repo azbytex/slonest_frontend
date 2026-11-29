@@ -1,0 +1,19 @@
+{
+  "name": "@slonest/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Kontrak bersama (konstanta event Socket.IO, skema Zod, typedef JSDoc) untuk aplikasi Slonest.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
