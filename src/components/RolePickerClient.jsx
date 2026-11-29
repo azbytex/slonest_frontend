@@ -1,40 +1,26 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import Link from 'next/link';
 import { MobileAppShell } from '@/components/MobileAppShell';
 import { SplashScreen } from '@/components/SplashScreen';
 import { triggerSoftHaptic } from '@/lib/haptics';
+
 export function RolePickerClient() {
     const [showSplash, setShowSplash] = useState(true);
-    useEffect(() => {
-        try {
-            const params = new URLSearchParams(window.location.search);
-            if (params.get('skipSplash') === '1') {
-                setShowSplash(false);
-            }
-        }
-        catch {
-            // ignore
-        }
-    }, []);
     const handleSplashDone = useCallback(() => {
         setShowSplash(false);
     }, []);
+
     if (showSplash) {
         return (<MobileAppShell surfaceClassName="bg-mint-meadow-tint">
         <SplashScreen onComplete={handleSplashDone}/>
       </MobileAppShell>);
     }
+
     return (<MobileAppShell surfaceClassName="bg-surface">
       <div className="flex-1 bg-surface flex flex-col justify-between px-gutter-lg py-10 gap-gutter-lg overflow-hidden animate-screen-enter">
         {/* Minimal Top Corner Link for Desktop Simulator Preview */}
-        <header className="flex items-center justify-between min-h-[36px]">
-          <Link href="/" aria-label="Kembali ke beranda" className="w-10 h-10 -ml-2 rounded-full inline-flex items-center justify-center text-on-surface hover:bg-surface-soft transition-colors duration-state-change">
-            <span className="material-symbols-outlined text-headline-sm" aria-hidden="true">
-              chevron_left
-            </span>
-          </Link>
-
+        <header className="flex items-center justify-end min-h-[36px]">
           <Link href="/simulasi" onClick={() => triggerSoftHaptic()} className="inline-flex items-center gap-1.5 rounded-full bg-surface-soft border border-on-surface/10 px-3 py-1.5 font-body text-label-sm text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
               devices
