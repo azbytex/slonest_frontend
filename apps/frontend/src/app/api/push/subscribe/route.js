@@ -1,14 +1,15 @@
 import { NextResponse } from 'next/server';
 import { savePushSubscription } from '@/lib/db';
 import { familyIdFromRequest } from '@/lib/familyAuth';
+import { getVapidPublicKey } from '@/lib/pushSender';
 import { readJsonLimited } from '@/lib/readJson';
 
 export const dynamic = 'force-dynamic';
 
-/** Kunci publik VAPID dibaca saat runtime, jadi bisa diganti tanpa build ulang. */
+/** Kunci publik VAPID dibaca saat runtime (lihat getVapidPublicKey), bukan saat build. */
 export async function GET() {
   return NextResponse.json(
-    { publicKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? '' },
+    { publicKey: getVapidPublicKey() },
     { headers: { 'Cache-Control': 'no-store, max-age=0' } }
   );
 }

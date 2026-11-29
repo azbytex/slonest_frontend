@@ -8,9 +8,19 @@ import { deletePushSubscription, listPushSubscriptions } from './db.js';
 
 let vapidReady = null;
 
+// PENTING: Next.js MENANAM nilai `process.env.NEXT_PUBLIC_*` (akses dengan titik)
+// saat build. Kalau kunci baru diisi setelah build, nilai yang tertanam kosong.
+// Akses lewat nama variabel (bukan literal) agar selalu dibaca saat server jalan.
+const PUBLIC_KEY_ENV = ['NEXT_PUBLIC', 'VAPID_PUBLIC_KEY'].join('_');
+
+/** Kunci publik VAPID, dibaca saat runtime (bisa diganti tanpa build ulang). */
+export function getVapidPublicKey() {
+  return process.env[PUBLIC_KEY_ENV] || process.env.VAPID_PUBLIC_KEY || '';
+}
+
 function configureVapid() {
   if (vapidReady !== null) return vapidReady;
-  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  const publicKey = getVapidPublicKey();
   const privateKey = process.env.VAPID_PRIVATE_KEY;
   if (!publicKey || !privateKey) {
     vapidReady = false;
