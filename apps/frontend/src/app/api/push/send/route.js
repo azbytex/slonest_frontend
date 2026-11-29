@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import webpush from 'web-push';
-import { getSubscriptionsForRoom, removePushSubscription } from '@/lib/pushStore';
+import { familyIdFromRequest } from '@/lib/familyAuth';
+import { getSubscriptionsForFamily, removePushSubscription } from '@/lib/pushStore';
+const MAX_TITLE_CHARS = 80;
+const MAX_BODY_CHARS = 240;
 export const dynamic = 'force-dynamic';
 function configureVapid() {
     const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
@@ -13,13 +16,17 @@ function configureVapid() {
     return true;
 }
 export async function POST(req) {
+    const familyId = familyIdFromRequest(req);
+    if (!familyId) {
+        return NextResponse.json({ ok: false, error: 'Kunci keluarga tidak valid.' }, { status: 401 });
+    }
     try {
         if (!configureVapid()) {
             return NextResponse.json({ ok: false, error: 'VAPID keys belum dikonfigurasi di .env.' }, { status: 500 });
         }
         const body = (await req.json());
-        const roomCode = (body.roomCode ?? '').trim();
-        const targets = getSubscriptionsForRoom(roomCode, 'anak');
+        const roomCode = String(body.roomCode ?? '').trim().slice(0, 4);
+        const targets = getSubscriptionsForFamily(familyId, 'anak');
         if (targets.length === 0) {
             return NextResponse.json({
                 ok: true,
@@ -28,9 +35,10 @@ export async function POST(req) {
             });
         }
         const payload = JSON.stringify({
-            title: body.title || 'Slonest — Sapaan Lembut Ibu',
-            body: body.body || 'Sebentar lagi kita main bareng Ibu, yuk!',
-            url: body.url || '/anak',
+            title: String(body.title || 'Slonest — Sapaan Lembut Ibu').slice(0, MAX_TITLE_CHARS),
+            body: String(body.body || 'Sebentar lagi kita main bareng Ibu, yuk!').slice(0, MAX_BODY_CHARS),
+            // Hanya path internal agar notifikasi tidak bisa membuka situs lain
+            url: typeof body.url === 'string' && /^\/(?![/\\])/.test(body.url) ? body.url : '/anak',
             roomCode,
         });
         let sent = 0;

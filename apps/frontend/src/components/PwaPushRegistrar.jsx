@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { memoriesHeaders } from '@/lib/familyKey';
 function urlBase64ToUint8Array(base64String) {
     const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
     const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -10,7 +11,7 @@ function urlBase64ToUint8Array(base64String) {
     }
     return outputArray;
 }
-export async function subscribeToWebPush(roomCode, role = 'anak') {
+export async function subscribeToWebPush(roomCode, role = 'anak', embedded = false) {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) {
         return { ok: false, reason: 'Browser ini belum mendukung notifikasi push latar belakang.' };
     }
@@ -36,7 +37,7 @@ export async function subscribeToWebPush(roomCode, role = 'anak') {
         }
         const res = await fetch('/api/push/subscribe', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: memoriesHeaders(embedded, { 'Content-Type': 'application/json' }),
             body: JSON.stringify({
                 roomCode,
                 role,

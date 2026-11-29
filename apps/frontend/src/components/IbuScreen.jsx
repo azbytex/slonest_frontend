@@ -198,7 +198,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
         });
         fetch('/api/push/send', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: memoriesHeaders(embedded, { 'Content-Type': 'application/json' }),
             body: JSON.stringify({
                 roomCode: roomState.code,
                 title: 'Slonest — Sapaan Lembut Ibu',
@@ -270,7 +270,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
     }
     if (view === 'settings') {
         return (<MobileAppShell embedded={embedded} surfaceClassName="bg-surface">
-        <IbuSettingsView settings={roomState.settings} onBack={() => setView('control')} onSave={handleSaveSettings} onDisconnect={handleDisconnect}/>
+        <IbuSettingsView settings={roomState.settings} embedded={embedded} onFamilyKeyRestored={() => { handleRegenerateCode(); refreshPersistedMemories(); }} onBack={() => setView('control')} onSave={handleSaveSettings} onDisconnect={handleDisconnect}/>
       </MobileAppShell>);
     }
     if (view === 'scrapbook') {

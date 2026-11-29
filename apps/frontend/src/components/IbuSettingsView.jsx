@@ -1,11 +1,55 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { getFamilyKey, isValidFamilyKey, setFamilyKey } from '@/lib/familyKey';
 import { triggerSoftHaptic } from '@/lib/haptics';
-export function IbuSettingsView({ settings, onBack, onSave, onDisconnect, }) {
+function formatRecoveryCode(key) {
+    return key.toUpperCase().match(/.{1,4}/g)?.join('-') ?? '';
+}
+function normalizeRecoveryCode(input) {
+    return String(input || '').toLowerCase().replace(/[^a-f0-9]/g, '');
+}
+export function IbuSettingsView({ settings, embedded = false, onBack, onSave, onDisconnect, onFamilyKeyRestored, }) {
     const [redaDurationMin, setRedaDurationMin] = useState(settings.redaDurationMin);
     const [negoAllowed, setNegoAllowed] = useState(settings.negoAllowed);
     const [localDetectionEnabled, setLocalDetectionEnabled] = useState(settings.localDetectionEnabled);
     const [savedToast, setSavedToast] = useState(false);
+    // Kode pemulihan = kunci keluarga, agar Buku Kenangan bisa dibuka lagi di HP baru
+    const [familyKey, setFamilyKeyState] = useState('');
+    const [showRecovery, setShowRecovery] = useState(false);
+    const [recoveryCopied, setRecoveryCopied] = useState(false);
+    const [restoreOpen, setRestoreOpen] = useState(false);
+    const [restoreInput, setRestoreInput] = useState('');
+    const [restoreError, setRestoreError] = useState('');
+    useEffect(() => {
+        setFamilyKeyState(getFamilyKey(embedded));
+    }, [embedded]);
+    const handleCopyRecovery = async () => {
+        if (!familyKey)
+            return;
+        triggerSoftHaptic();
+        try {
+            await navigator.clipboard.writeText(formatRecoveryCode(familyKey));
+            setRecoveryCopied(true);
+            window.setTimeout(() => setRecoveryCopied(false), 1800);
+        }
+        catch {
+            setShowRecovery(true);
+        }
+    };
+    const handleRestore = () => {
+        const key = normalizeRecoveryCode(restoreInput);
+        if (!isValidFamilyKey(key)) {
+            setRestoreError('Kode pemulihan berisi 32 huruf/angka. Periksa lagi ya.');
+            return;
+        }
+        triggerSoftHaptic(16);
+        setFamilyKey(key, embedded);
+        setFamilyKeyState(key);
+        setRestoreInput('');
+        setRestoreError('');
+        setRestoreOpen(false);
+        onFamilyKeyRestored?.(key);
+    };
     const handleSaveClick = () => {
         triggerSoftHaptic(14);
         onSave({
@@ -100,6 +144,60 @@ export function IbuSettingsView({ settings, onBack, onSave, onDisconnect, }) {
               <span className={`w-5 h-5 rounded-full bg-surface transition-transform duration-state-change ${localDetectionEnabled ? 'translate-x-5' : 'translate-x-0'}`}/>
             </span>
           </button>
+        </section>
+
+        {/* Setting 3: Kode Pemulihan Buku Kenangan */}
+        <section aria-label="Kode Pemulihan Buku Kenangan" className="flex flex-col gap-gutter-sm">
+          <div className="flex flex-col gap-1">
+            <span className="font-headline text-label-lg text-on-surface">Kode Pemulihan</span>
+            <span className="font-body text-label-sm text-on-surface-muted">
+              Simpan kode ini. Dipakai untuk membuka Buku Kenangan lagi kalau ganti HP atau data browser terhapus. Jangan dibagikan.
+            </span>
+          </div>
+
+          {familyKey ? (<div className="rounded-3xl border border-on-surface/15 bg-surface px-4 py-3 flex items-center justify-between gap-gutter-sm">
+              <code className="font-body text-label-sm text-on-surface tabular-nums break-all select-all">
+                {showRecovery ? formatRecoveryCode(familyKey) : '••••-••••-••••-••••-••••-••••-••••-••••'}
+              </code>
+              <div className="flex items-center gap-1 shrink-0">
+                <button type="button" onClick={() => setShowRecovery((prev) => !prev)} aria-label={showRecovery ? 'Sembunyikan kode' : 'Tampilkan kode'} className="w-9 h-9 rounded-full inline-flex items-center justify-center text-on-surface-muted hover:bg-surface-soft">
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                    {showRecovery ? 'visibility_off' : 'visibility'}
+                  </span>
+                </button>
+                <button type="button" onClick={handleCopyRecovery} aria-label="Salin kode pemulihan" className="w-9 h-9 rounded-full inline-flex items-center justify-center text-on-surface-muted hover:bg-surface-soft">
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                    {recoveryCopied ? 'check' : 'content_copy'}
+                  </span>
+                </button>
+              </div>
+            </div>) : (<p className="font-body text-label-sm text-on-surface-muted">
+              Kode dibuat otomatis saat HP Ibu membuat kode sambung.
+            </p>)}
+
+          {restoreOpen ? (<div className="flex flex-col gap-gutter-xs">
+              <input type="text" inputMode="text" autoComplete="off" spellCheck={false} value={restoreInput} onChange={(e) => {
+                setRestoreInput(e.target.value);
+                setRestoreError('');
+            }} placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="Masukkan kode pemulihan" className="w-full rounded-full border border-on-surface/15 bg-surface px-5 py-3 font-body text-label-sm text-on-surface uppercase tabular-nums"/>
+              {restoreError ? (<span className="font-body text-label-sm text-warm-coral">{restoreError}</span>) : (<span className="font-body text-label-sm text-on-surface-muted">
+                  Kode sambung akan diganti, lalu sambungkan ulang HP Anak.
+                </span>)}
+              <div className="grid grid-cols-2 gap-gutter-sm">
+                <button type="button" onClick={() => {
+                setRestoreOpen(false);
+                setRestoreInput('');
+                setRestoreError('');
+            }} className="rounded-full border border-on-surface/15 bg-surface text-on-surface py-2.5 font-body text-label-lg hover:bg-surface-soft">
+                  Batal
+                </button>
+                <button type="button" onClick={handleRestore} className="rounded-full bg-sage-green text-white py-2.5 font-body text-label-lg">
+                  Pulihkan
+                </button>
+              </div>
+            </div>) : (<button type="button" onClick={() => setRestoreOpen(true)} className="self-start rounded-full px-1 py-1 font-body text-label-sm text-sage-green underline underline-offset-4">
+              Pulihkan dari HP lama
+            </button>)}
         </section>
       </main>
 

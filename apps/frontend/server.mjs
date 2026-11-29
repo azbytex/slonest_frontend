@@ -26,6 +26,62 @@ function generateUniqueCode() {
   return String(Math.floor(1000 + Math.random() * 9000));
 }
 
+// ── Batas tebak kode room ────────────────────────────────────────────────
+// Kode 4 digit hanya 9000 kemungkinan, jadi percobaan yang gagal dibatasi dua lapis:
+// - per koneksi (ketat): satu HP yang salah terus diblokir sendiri
+// - per IP (longgar): banyak orang di WiFi venue yang sama (satu IP publik) tetap
+//   bisa pairing, tapi pemindaian ribuan kode tetap butuh berjam-jam
+// Di belakang reverse proxy (Nginx/Caddy/Railway) set TRUST_PROXY=1 agar IP
+// asli dibaca dari X-Forwarded-For; tanpa itu semua klien terlihat satu IP.
+const SOCKET_JOIN_FAIL_LIMIT = 8;
+const JOIN_FAIL_LIMIT = Number.parseInt(process.env.JOIN_FAIL_LIMIT || '300', 10);
+const JOIN_FAIL_WINDOW_MS = 10 * 60 * 1000;
+const trustProxy = process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true';
+/** @type {Map<string, { count: number, resetAt: number }>} */
+const joinFailures = new Map();
+
+function clientIp(socket) {
+  if (trustProxy) {
+    const forwarded = socket.handshake.headers['x-forwarded-for'];
+    const first = String(Array.isArray(forwarded) ? forwarded[0] : forwarded || '')
+      .split(',')[0]
+      .trim();
+    if (first) return first;
+  }
+  return socket.handshake.address || 'unknown';
+}
+
+function isJoinBlocked(socket, ip) {
+  if ((socket.data.joinFails || 0) >= SOCKET_JOIN_FAIL_LIMIT) return true;
+  const entry = joinFailures.get(ip);
+  if (!entry) return false;
+  if (Date.now() > entry.resetAt) {
+    joinFailures.delete(ip);
+    return false;
+  }
+  return entry.count >= JOIN_FAIL_LIMIT;
+}
+
+function recordJoinFailure(socket, ip) {
+  socket.data.joinFails = (socket.data.joinFails || 0) + 1;
+  const now = Date.now();
+  const entry = joinFailures.get(ip);
+  if (!entry || now > entry.resetAt) {
+    joinFailures.set(ip, { count: 1, resetAt: now + JOIN_FAIL_WINDOW_MS });
+  } else {
+    entry.count += 1;
+  }
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, entry] of joinFailures) {
+    if (now > entry.resetAt) joinFailures.delete(ip);
+  }
+}, JOIN_FAIL_WINDOW_MS).unref();
+
+const TOO_MANY_ATTEMPTS = 'Terlalu banyak percobaan kode. Tunggu beberapa menit lalu coba lagi ya.';
+
 const FAMILY_KEY_PATTERN = /^[a-f0-9]{32}$/;
 
 /** Kunci keluarga dari HP Ibu; dibuat baru jika tidak valid. Tidak pernah ikut room:state. */
@@ -172,8 +228,17 @@ app.prepare().then(async () => {
         return;
       }
 
+      const ip = clientIp(socket);
+      if (isJoinBlocked(socket, ip)) {
+        if (typeof callback === 'function') {
+          callback({ ok: false, error: TOO_MANY_ATTEMPTS });
+        }
+        return;
+      }
+
       const room = rooms.get(code);
       if (!room) {
+        recordJoinFailure(socket, ip);
         if (typeof callback === 'function') {
           callback({ ok: false, error: 'Kode tidak ditemukan. Periksa kembali angka di HP Ibu ya.' });
         }
@@ -203,8 +268,16 @@ app.prepare().then(async () => {
     socket.on('room:sync', (payload, callback) => {
       const code = String(payload?.code || '').trim();
       const role = payload?.role === 'ibu' ? 'ibu' : 'anak';
+      const ip = clientIp(socket);
+      if (isJoinBlocked(socket, ip)) {
+        if (typeof callback === 'function') {
+          callback({ ok: false, error: TOO_MANY_ATTEMPTS });
+        }
+        return;
+      }
       const room = rooms.get(code);
       if (!room) {
+        recordJoinFailure(socket, ip);
         if (typeof callback === 'function') {
           callback({ ok: false, error: 'Room belum dibuat.' });
         }

@@ -371,7 +371,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
     }, []);
     const handleEnablePush = async () => {
         triggerSoftHaptic();
-        const result = await subscribeToWebPush(roomState.code, 'anak');
+        const result = await subscribeToWebPush(roomState.code, 'anak', embedded);
         if (result.ok) {
             setPushStatus('enabled');
             setPushNote('Nada ketukan lembut dari Ibu sudah aktif!');

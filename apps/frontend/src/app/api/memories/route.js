@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import {
   clearAllSavedMemories,
@@ -6,27 +5,16 @@ import {
   insertSavedMemory,
   listSavedMemories,
 } from '@/lib/db';
+import { familyIdFromRequest } from '@/lib/familyAuth';
 
 export const dynamic = 'force-dynamic';
 
 const NO_STORE = { 'Cache-Control': 'no-store, max-age=0' };
-const FAMILY_KEY_PATTERN = /^[a-f0-9]{32}$/;
 const MAX_PHOTO_CHARS = 10 * 1024 * 1024; // ~7.5 MB gambar asli dalam base64
 const MAX_TEXT_CHARS = 4000;
 const MAX_SHORT_CHARS = 120;
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/;
 const SAFE_PHOTO_PATTERN = /^(data:image\/(jpeg|png|webp|gif);base64,|\/images\/[\w.-]+$)/;
-
-/**
- * Kunci keluarga dikirim lewat header `X-Slonest-Family`.
- * Di database hanya hash-nya yang disimpan (family_id).
- * @returns {string | null}
- */
-function familyIdFromRequest(req) {
-  const key = (req.headers.get('x-slonest-family') || '').trim().toLowerCase();
-  if (!FAMILY_KEY_PATTERN.test(key)) return null;
-  return createHash('sha256').update(key).digest('hex');
-}
 
 function unauthorized() {
   return NextResponse.json(
