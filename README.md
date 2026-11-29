@@ -20,7 +20,7 @@ Slonest adalah aplikasi digital wellbeing yang menghubungkan Ibu dan anak melalu
 
 *Sub-Tema 3 · Smart Lifestyle & Digital Wellbeing · SDG 3*
 
-<img src="apps/frontend/public/images/mockup_dual_phone.png" alt="Slonest Dual Phone Showcase" width="850" />
+<img src="apps/frontend/public/images/mockup_triple_phone.png" alt="Slonest Dual Phone Showcase" width="850" />
 
 ![Next.js](https://img.shields.io/badge/Next.js-15-111111?logo=nextdotjs)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111111)
