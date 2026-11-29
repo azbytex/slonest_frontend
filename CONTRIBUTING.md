@@ -5,8 +5,8 @@ Whether you are fixing a bug, improving accessibility, refining documentation, o
 
 ## Core Contributors
 
-- **Azka Marta Viqar** ([@azbytex](https://github.com/azbytex))
-- **Gilang Nanda Saputra** ([@gilngns](https://github.com/gilngns))
+- **Gilang Nanda Saputra** ([@gilngns](https://github.com/gilngns)) — Team Lead (Techcomfest) · `nsgilang62@gmail.com`
+- **Azka Marta Viqar** ([@azbytex](https://github.com/azbytex)) — Core Maintainer · `azkamv4@gmail.com`
 
 ## Repository Layout
 

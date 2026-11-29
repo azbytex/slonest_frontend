@@ -20,7 +20,7 @@ Instead, report vulnerabilities privately through one of the following channels:
 1. **GitHub Security Advisories (Preferred):**  
    Open a private draft advisory at [github.com/azbytex/slonest_frontend/security/advisories/new](https://github.com/azbytex/slonest_frontend/security/advisories/new).
 2. **Direct Maintainer Contact:**  
-   Email **azkamv4@gmail.com** with `[Slonest Security]` in the subject line.
+   Email **nsgilang62@gmail.com** or **azkamv4@gmail.com** with `[Slonest Security]` in the subject line.
 
 ### What to Include
 
