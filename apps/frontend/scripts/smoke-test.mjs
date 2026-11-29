@@ -93,18 +93,20 @@ async function runFamily(i, timings) {
   const storyText = (await storyRes.text()).trim();
   if (!storyText) throw new Error('cerita kosong');
 
+  // Alur asli aplikasi: foto dikirim SEKALI lewat preview, lalu "Simpan" memakai ulang foto itu
+  const ibuGotPreview = waitFor(ibu, 'room:state', (s) => s.currentStory?.id?.startsWith('preview-'), 30000);
+  anak.emit('story:preview', { code: room.code, objectName: 'Buku', photoDataUrl: PHOTO, storyText, chatQuestion: 'q' });
+  await ibuGotPreview;
+
   const id = `story-smoke-${i}-${Date.now()}`;
-  const ibuGot = waitFor(ibu, 'memories:sync', (e) => e?.type === 'upsert' && e.story?.id === id);
-  anak.emit('story:synced', { id, code: room.code, objectName: 'Buku', photoDataUrl: PHOTO, storyText, chatQuestion: 'q' });
-  const saved = await api('/api/memories', {
-    key,
-    method: 'POST',
-    body: { id, roomCode: room.code, objectName: 'Buku', photoDataUrl: PHOTO, storyText, chatQuestion: 'q' },
-  });
-  if (saved.status !== 200) throw new Error(`simpan gagal (${saved.status})`);
-  await ibuGot;
+  const ibuGotSaved = waitFor(ibu, 'room:state', (s) => s.phase === 'simpan' && s.currentStory?.id === id, 30000);
+  const ack = await emit(anak, 'story:synced', { id, code: room.code, objectName: 'Buku', storyText, chatQuestion: 'q', photoFromPreview: true });
+  if (!ack?.saved) throw new Error(`simpan lewat socket gagal (${ack?.error || 'saved=false'})`);
+  const savedState = await ibuGotSaved;
+  if (savedState.currentStory.photoDataUrl !== PHOTO) throw new Error('foto preview tidak terpakai saat simpan');
   const list = await api('/api/memories', { key });
   if (list.json?.memories?.length !== 1) throw new Error('kenangan tidak terlihat oleh keluarganya');
+  if (list.json.memories[0].photoDataUrl !== PHOTO) throw new Error('foto di database tidak sama');
   timings.push(Date.now() - t0);
 }
 
@@ -135,6 +137,18 @@ async function main() {
   const failed = results.filter((r) => r.status === 'rejected');
   ok(failed.length === 0, `${FAMILIES} keluarga pairing -> cerita -> simpan bersamaan: ${FAMILIES - failed.length} sukses${failed.length ? `, gagal: ${failed[0].reason.message}` : ''}`);
   if (timings.length) console.log(`      median ${median(timings)} ms per keluarga, total ${((Date.now() - start) / 1000).toFixed(1)} dtk`);
+
+  // 3b. Server belum punya foto preview (mis. baru restart): minta HP Anak kirim foto
+  {
+    const key = newKey();
+    const ibu = conn();
+    const anak = conn();
+    const room = await emit(ibu, 'room:create', { familyKey: key });
+    await emit(anak, 'room:join', { code: room.code, role: 'anak' });
+    const noPreview = await emit(anak, 'story:synced', { id: `story-smoke-np-${Date.now()}`, code: room.code, objectName: 'Buku', storyText: 'x', photoFromPreview: true });
+    const withPhoto = await emit(anak, 'story:synced', { id: `story-smoke-np-${Date.now()}`, code: room.code, objectName: 'Buku', storyText: 'x', photoDataUrl: PHOTO });
+    ok(noPreview?.needPhoto === true && withPhoto?.saved === true, 'tanpa foto preview: server minta foto, lalu tersimpan setelah foto dikirim');
+  }
 
   // 4. Payload aneh tidak menjatuhkan server
   const evil = conn();

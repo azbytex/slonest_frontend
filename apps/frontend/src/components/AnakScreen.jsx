@@ -60,6 +60,8 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
     const fileInputRef = useRef(null);
     const prevPhaseRef = useRef('pairing');
     const roomCodeRef = useRef('');
+    // Foto yang sudah terkirim lewat story:preview (tidak perlu dikirim ulang saat simpan)
+    const previewPhotoRef = useRef(null);
     const onStateChangeRef = useRef(onStateChange);
     onStateChangeRef.current = onStateChange;
     const socketChannel = embedded ? 'anak-sim' : 'default';
@@ -469,6 +471,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         setStreamQuestion(finalParsed.chatQuestion);
         setIsStreaming(false);
         if (roomState.code) {
+            previewPhotoRef.current = photoUrl;
             getSocket(socketChannel).emit('story:preview', {
                 code: roomState.code,
                 objectName,
@@ -571,23 +574,41 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
             currentStory: payload,
             lastEvent: 'story:synced',
         }));
-        getSocket(socketChannel).emit('story:synced', {
+        setSavingMemory(false);
+        // Foto cukup dikirim sekali: server menyimpan ke database sekaligus mengabari HP Ibu.
+        // Jika socket gagal / database error, simpan lewat HTTP sebagai cadangan.
+        const socket = getSocket(socketChannel);
+        const syncPayload = {
             id: payload.id,
             code: roomState.code,
             objectName: payload.objectName,
-            photoDataUrl: payload.photoDataUrl,
             storyText: payload.storyText,
             chatQuestion: payload.chatQuestion,
             createdAt: payload.createdAt,
-        });
-        setSavingMemory(false);
-        fetch('/api/memories', {
-            method: 'POST',
-            headers: memoriesHeaders(embedded, { 'Content-Type': 'application/json' }),
-            body: JSON.stringify(payload),
-        }).catch(() => {
-            // Proceed smoothly even if offline
-        });
+        };
+        const saveViaHttp = () => {
+            fetch('/api/memories', {
+                method: 'POST',
+                headers: memoriesHeaders(embedded, { 'Content-Type': 'application/json' }),
+                body: JSON.stringify(payload),
+            }).catch(() => {
+                // Proceed smoothly even if offline
+            });
+        };
+        const emitSynced = (withPhoto) => {
+            const body = withPhoto
+                ? { ...syncPayload, photoDataUrl: payload.photoDataUrl }
+                : { ...syncPayload, photoFromPreview: true };
+            socket.timeout(15000).emit('story:synced', body, (err, res) => {
+                if (!err && res?.needPhoto && !withPhoto) {
+                    emitSynced(true);
+                    return;
+                }
+                if (err || !res?.saved)
+                    saveViaHttp();
+            });
+        };
+        emitSynced(previewPhotoRef.current !== payload.photoDataUrl);
     };
     const handleBackFromReda = () => {
         if (!roomState.code) return;

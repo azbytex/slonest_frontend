@@ -3,7 +3,9 @@ import { createServer } from 'node:http';
 import nextEnv from '@next/env';
 import next from 'next';
 import { Server as SocketIOServer } from 'socket.io';
-import { closeDb, initDb } from './src/lib/db.js';
+import { closeDb, initDb, insertSavedMemory } from './src/lib/db.js';
+import { familyIdFromKey } from './src/lib/familyAuth.js';
+import { checkPhoto, normalizeMemoryEntry } from './src/lib/memoryEntry.js';
 
 // Muat .env / .env.production sebelum membaca process.env di bawah.
 // Tanpa ini PORT, TRUST_PROXY, dll. dari file .env diabaikan (Next baru
@@ -246,9 +248,7 @@ app.prepare().then(async () => {
     // Satu handler yang error tidak boleh menjatuhkan server untuk semua orang
     const on = (event, handler) => {
       socket.on(event, (...args) => {
-        try {
-          handler(...args);
-        } catch (err) {
+        const fail = (err) => {
           console.error(`[socket ${event}]`, err);
           const callback = args[args.length - 1];
           if (typeof callback === 'function') {
@@ -258,6 +258,13 @@ app.prepare().then(async () => {
               // ignore
             }
           }
+        };
+        try {
+          const result = handler(...args);
+          // Handler async (mis. simpan ke database): tangkap error-nya juga
+          if (result && typeof result.then === 'function') result.catch(fail);
+        } catch (err) {
+          fail(err);
         } finally {
           const room = rooms.get(socket.data.roomCode);
           if (room) room.lastActiveAt = Date.now();
@@ -545,37 +552,57 @@ app.prepare().then(async () => {
       const room = rooms.get(code);
       if (!room) return;
 
+      const photoDataUrl =
+        typeof payload?.photoDataUrl === 'string' && payload.photoDataUrl
+          ? payload.photoDataUrl
+          : '/landing/step_03_beralih.webp';
+      if (checkPhoto(photoDataUrl)) return;
+
       const story = {
         id: `preview-${Date.now()}`,
-        objectName: String(payload?.objectName || 'Benda di Rumah'),
-        photoDataUrl: String(payload?.photoDataUrl || '/landing/step_03_beralih.webp'),
-        storyText: String(payload?.storyText || ''),
-        chatQuestion: String(payload?.chatQuestion || ''),
+        objectName: String(payload?.objectName || 'Benda di Rumah').slice(0, 120),
+        photoDataUrl,
+        storyText: String(payload?.storyText || '').slice(0, 4000),
+        chatQuestion: String(payload?.chatQuestion || '').slice(0, 4000),
         createdAt: new Date().toISOString(),
       };
 
       room.currentStory = story;
       room.lastEvent = 'story:preview';
 
-      const state = serializeRoom(room);
-      io.to(code).emit('story:preview', { story, state });
-      io.to(code).emit('room:state', state);
+      // Satu kiriman saja (room:state); foto ini dipakai ulang saat "Simpan"
+      io.to(code).emit('room:state', serializeRoom(room));
     });
 
-    on('story:synced', (payload) => {
+    // Simpan kenangan: foto cukup dikirim sekali. Kalau HP Anak menandai
+    // `photoFromPreview`, server memakai foto dari `story:preview` sebelumnya.
+    // Balasan: { ok, saved } — jika saved=false, HP Anak menyimpan lewat HTTP.
+    on('story:synced', async (payload, callback) => {
+      const reply = typeof callback === 'function' ? callback : () => {};
       const code = String(payload?.code || socket.data.roomCode || '').trim();
       const room = rooms.get(code);
-      if (!room) return;
+      if (!room) {
+        reply({ ok: false, saved: false, error: 'Room tidak ditemukan.' });
+        return;
+      }
 
-      const storyId = String(payload?.id || '').trim() || `story-${Date.now()}`;
-      const story = {
-        id: storyId,
-        objectName: String(payload?.objectName || 'Benda di Rumah'),
-        photoDataUrl: String(payload?.photoDataUrl || '/landing/step_04_simpan.webp'),
-        storyText: String(payload?.storyText || ''),
-        chatQuestion: String(payload?.chatQuestion || 'Ceritakan bagian paling seru hari ini sama Ibu yuk!'),
-        createdAt: String(payload?.createdAt || '') || new Date().toISOString(),
-      };
+      let photoDataUrl = payload?.photoDataUrl;
+      if (!photoDataUrl && payload?.photoFromPreview) {
+        const preview = room.currentStory;
+        if (!preview?.id?.startsWith('preview-') || !preview.photoDataUrl) {
+          // Server tidak punya foto preview (mis. baru restart): minta kirim foto
+          reply({ ok: false, saved: false, needPhoto: true });
+          return;
+        }
+        photoDataUrl = preview.photoDataUrl;
+      }
+
+      const checked = normalizeMemoryEntry({ ...payload, photoDataUrl, roomCode: code });
+      if (!checked.ok) {
+        reply({ ok: false, saved: false, error: checked.error });
+        return;
+      }
+      const story = checked.entry;
 
       room.currentStory = story;
       room.memories = [];
@@ -583,11 +610,19 @@ app.prepare().then(async () => {
       room.phase = 'simpan';
       room.phaseBeforeDark = 'simpan';
       room.lastEvent = 'story:synced';
+      // HP Ibu menambahkan kenangan dari room:state ini (satu kiriman foto)
+      io.to(code).emit('room:state', serializeRoom(room));
 
-      const state = serializeRoom(room);
-      io.to(code).emit('story:synced', { story, state });
-      io.to(code).emit('room:state', state);
-      io.to(code).emit('memories:sync', { type: 'upsert', story });
+      let saved = false;
+      const familyId = familyIdFromKey(room.familyKey);
+      if (familyId) {
+        try {
+          saved = Boolean(await insertSavedMemory(familyId, story));
+        } catch (err) {
+          console.error('[story:synced] gagal menyimpan ke database:', err.message);
+        }
+      }
+      reply({ ok: true, saved });
     });
 
     on('memory:clear', (payload) => {
