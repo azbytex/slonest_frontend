@@ -28,7 +28,7 @@ export function SplashScreen({ onComplete, durationMs = 2600 }) {
           <span className="mg-dot-4 absolute w-3 h-3 rounded-full bg-mint-meadow" aria-hidden="true"/>
 
           <div className="mg-logo relative w-40 h-40 rounded-full bg-surface overflow-hidden flex items-center justify-center shadow-sm">
-            <img src="/landing/sloth_sprout_splash.webp" alt="Maskot Kungkang Slonest" className="w-full h-full object-cover"/>
+            <img src="/landing/sloth_sprout_splash.webp" alt="Maskot Kukang Slonest" className="w-full h-full object-cover"/>
           </div>
         </div>
 

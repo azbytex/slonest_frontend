@@ -157,7 +157,7 @@ export function LandingPageClient() {
               <div className="w-10 h-10 md:w-11 md:h-11 shrink-0 flex items-center justify-center">
                 <img
                   src="/landing/logo-slonest.webp"
-                  alt="Logo Slonest kungkang di dalam sarang"
+                  alt="Logo Slonest Kukang di dalam sarang"
                   fetchPriority="high"
                   decoding="async"
                   className="w-full h-full object-contain scale-[2.15] translate-y-1 mix-blend-multiply"
@@ -282,7 +282,7 @@ export function LandingPageClient() {
                   <div className="w-44 sm:w-60 md:w-72 lg:w-80 xl:w-[360px] shrink-0 -mr-10 sm:-mr-14 md:-mr-16 lg:-mr-20 mb-1 relative z-10 pointer-events-none">
                     <img
                       src="/landing/sloth_waving_hero.webp"
-                      alt="Animasi kungkang Slonest melambaikan tangan di samping layar"
+                      alt="Animasi Kukang Slonest melambaikan tangan di samping layar"
                       fetchPriority="high"
                       decoding="async"
                       className="w-full h-auto block"
@@ -292,7 +292,7 @@ export function LandingPageClient() {
                   <div className="w-52 sm:w-64 md:w-72 lg:w-[350px] xl:w-[390px] shrink-0 relative z-0">
                     <img
                       src="/landing/hero_phone_splash_hd.webp"
-                      alt="Layar aplikasi Slonest menampilkan kungkang di dalam sarang dengan motto Slow the scroll, bring out their best."
+                      alt="Layar aplikasi Slonest menampilkan Kukang di dalam sarang dengan motto Slow the scroll, bring out their best."
                       fetchPriority="high"
                       decoding="async"
                       className="w-full h-auto block object-contain"
@@ -310,7 +310,7 @@ export function LandingPageClient() {
                 <div className="relative w-full">
                   <img
                     src="/landing/sloth_hanging.webp"
-                    alt="Kungkang Slonest menggantung santai sambil berkedip di atas ilustrasi dua layar"
+                    alt="Kukang Slonest menggantung santai sambil berkedip di atas ilustrasi dua layar"
                     loading="lazy"
                     decoding="async"
                     className="w-full h-auto block"
@@ -363,7 +363,7 @@ export function LandingPageClient() {
                   <div className="md:col-span-6 flex justify-center">
                     <img
                       src="/landing/step_01_ketuk.webp"
-                      alt="Kaki kungkang mengetuk sinyal jeda di layar ponsel"
+                      alt="Kaki Kukang mengetuk sinyal jeda di layar ponsel"
                       loading="lazy"
                       decoding="async"
                       className="w-56 md:w-80 h-auto object-contain"
@@ -402,7 +402,7 @@ export function LandingPageClient() {
                   <div className="md:col-span-6 order-1 md:order-2 flex justify-center">
                     <img
                       src="/landing/step_02_reda.webp"
-                      alt="Bayi kungkang tertidur tenang di atas daun mint"
+                      alt="Bayi Kukang tertidur tenang di atas daun mint"
                       loading="lazy"
                       decoding="async"
                       className="w-64 md:w-96 h-auto object-contain"
@@ -415,7 +415,7 @@ export function LandingPageClient() {
                   <div className="md:col-span-6 flex justify-center">
                     <img
                       src="/landing/step_03_beralih.webp"
-                      alt="Bayi kungkang memegang kamera biru memotret benda nyata menjadi cerita berbintang"
+                      alt="Bayi Kukang memegang kamera biru memotret benda nyata menjadi cerita berbintang"
                       loading="lazy"
                       decoding="async"
                       className="w-56 md:w-80 h-auto object-contain"
@@ -454,7 +454,7 @@ export function LandingPageClient() {
                   <div className="md:col-span-6 order-1 md:order-2 flex justify-center">
                     <img
                       src="/landing/step_04_simpan.webp"
-                      alt="Buku kenangan terbuka berisi foto polaroid hangat Ibu dan anak kungkang"
+                      alt="Buku kenangan terbuka berisi foto polaroid hangat Ibu dan anak Kukang"
                       loading="lazy"
                       decoding="async"
                       className="w-64 md:w-96 h-auto object-contain"
@@ -510,7 +510,7 @@ export function LandingPageClient() {
                       </div>
                       <img
                         src="/landing/bento_sloth_sleeping.webp"
-                        alt="Bayi kungkang tertidur tenang di samping layar ponsel redup"
+                        alt="Bayi Kukang tertidur tenang di samping layar ponsel redup"
                         loading="lazy"
                         decoding="async"
                         className="animate-bento-breathe absolute bottom-0 md:-bottom-2 right-1 md:-right-2 w-24 md:w-32 h-auto object-contain pointer-events-none"
@@ -524,7 +524,7 @@ export function LandingPageClient() {
                   <article className="relative rounded-lg bg-surface-soft p-gutter-lg md:p-gutter-xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-gutter-md md:gap-gutter-lg mt-8 lg:mt-0">
                     <img
                       src="/landing/bento_sloth_peeking.webp"
-                      alt="Bayi kungkang mengintip ramah di sudut kanan atas kartu"
+                      alt="Bayi Kukang mengintip ramah di sudut kanan atas kartu"
                       loading="lazy"
                       decoding="async"
                       className="animate-bento-peek absolute -top-10 right-4 w-20 md:-top-12 md:right-6 md:w-28 h-auto object-contain pointer-events-none z-10"
@@ -615,7 +615,7 @@ export function LandingPageClient() {
                   <div className="w-full flex justify-center pt-gutter-sm">
                     <img
                       src="/landing/transisi_sloth_leaf.webp"
-                      alt="Bayi kungkang tertidur tenang di atas daun mint bersama bintang pastel"
+                      alt="Bayi Kukang tertidur tenang di atas daun mint bersama bintang pastel"
                       loading="lazy"
                       decoding="async"
                       className="w-60 md:w-80 h-auto object-contain"
@@ -720,7 +720,7 @@ export function LandingPageClient() {
             <div className="absolute left-0 bottom-2 md:bottom-auto md:top-1/2 md:-translate-y-1/2 w-20 md:w-28 lg:w-36 pointer-events-none">
               <img
                 src="/landing/cta_sloth_left.webp"
-                alt="Bayi kungkang melambai ramah dari sisi kiri"
+                alt="Bayi Kukang melambai ramah dari sisi kiri"
                 loading="lazy"
                 decoding="async"
                 className="animate-sloth-sway w-full h-auto object-contain block"
@@ -729,7 +729,7 @@ export function LandingPageClient() {
             <div className="absolute right-0 bottom-2 md:bottom-auto md:top-1/2 md:-translate-y-1/2 w-24 md:w-32 lg:w-44 pointer-events-none">
               <img
                 src="/landing/cta_sloth_right.webp"
-                alt="Bayi kungkang bersantai di dahan kecil di sisi kanan"
+                alt="Bayi Kukang bersantai di dahan kecil di sisi kanan"
                 loading="lazy"
                 decoding="async"
                 className="animate-sloth-peek w-full h-auto object-contain block"

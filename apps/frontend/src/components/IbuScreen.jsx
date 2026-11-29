@@ -419,7 +419,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
         <main className="flex-1 flex flex-col items-center justify-center text-center gap-gutter-md py-1 overflow-y-auto">
           <div className="flex flex-col items-center gap-gutter-xs">
             <div className="w-28 h-28 rounded-full bg-surface overflow-hidden flex items-center justify-center p-1 mb-1">
-              <img src="/images/sloth_nest_avatar.png" alt="Maskot Kungkang Slonest" className="w-full h-full object-cover scale-[1.05] mix-blend-multiply"/>
+              <img src="/images/sloth_nest_avatar.png" alt="Maskot Kukang Slonest" className="w-full h-full object-cover scale-[1.05] mix-blend-multiply"/>
             </div>
             <h1 className="font-headline text-headline-lg-mobile text-on-surface tabular-nums">
               {statusConfig.headline}

@@ -31,9 +31,10 @@ export async function POST(req) {
     const objectName = (parsed.ok && sanitizeObjectName(parsed.data?.objectName)) || 'Benda Unik';
     const ollamaBase = (process.env.OLLAMA_URL || 'http://127.0.0.1:11434').replace(/\/+$/, '');
     const prompt = [
-        `Kamu adalah si kungkang Slonest yang lembut, ceria, dan ramah untuk anak Indonesia usia 6–12 tahun.`,
+        `Kamu adalah Kukang, maskot aplikasi Slonest yang lembut, ceria, dan ramah.`,
+        `Pembacamu seorang anak Indonesia usia 6–12 tahun. Sapa dia dengan "kamu", jangan panggil dia Slonest atau Kukang.`,
         `Buat 1 cerita mini hangat (3–4 kalimat) berbahasa Indonesia alami tentang benda bernama "${objectName}" yang baru ditemukan anak di dunia nyata agar ia senang meletakkan HP.`,
-        `Setelah cerita, tulis tepat di baris baru awalan "PERTANYAAN: " diikuti 1 pertanyaan obrolan seru untuk ibu dan anak.`,
+        `Setelah cerita, tulis tepat di baris baru awalan "PERTANYAAN: " diikuti 1 pertanyaan seru untuk anak (pakai "kamu") yang bisa diobrolkan bersama Ibu.`,
         `Jangan pakai emoji, jangan pakai markdown, dan jangan ceramah.`,
     ].join('\n');
     const encoder = new TextEncoder();

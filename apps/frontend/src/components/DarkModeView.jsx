@@ -17,7 +17,7 @@ export function DarkModeView({ acked, isParentView = false, onAcknowledge, onRes
       {/* Calm Sleepy Center */}
       <main className="flex-1 flex flex-col items-center justify-center text-center gap-gutter-lg py-gutter-md">
         <div className="w-40 h-40 rounded-full bg-surface/10 flex items-center justify-center p-4 animate-gentle-float">
-          <img src="/landing/bento_sloth_sleeping.webp" alt="Kungkang Slonest tertidur tenang" className="w-full h-full object-contain"/>
+          <img src="/landing/bento_sloth_sleeping.webp" alt="Kukang Slonest tertidur tenang" className="w-full h-full object-contain"/>
         </div>
 
         <div className="flex flex-col items-center gap-gutter-xs">
@@ -26,7 +26,7 @@ export function DarkModeView({ acked, isParentView = false, onAcknowledge, onRes
           </h1>
           <p className="font-body text-body-md text-surface/75 max-w-xs">
             {acked
-            ? 'Kungkang ikut tidur menemani mimpimu malam ini.'
+            ? 'Kukang ikut tidur menemani mimpimu malam ini.'
             : 'Layar diredupkan oleh Ibu. Mari simpan HP dan mulai bersiap tidur dengan tenang.'}
           </p>
         </div>

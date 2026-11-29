@@ -17,7 +17,7 @@ Desain **Slonest** dibangun untuk menerjemahkan pendekatan *active parental medi
    - **Mode Ibu (`/ibu`):** Ergonomis untuk penggunaan satu tangan (*thumb-zone*), ringkas, cepat dipahami, dan fokus pada kendali empatik.
    - **Mode Anak (`/anak`):** Layar penuh tanpa distraksi (*zero chrome*), terasa seperti buku cerita interaktif, dengan elemen visual besar yang ramah jari anak usia 6–12 tahun.
 3. **Menghormati Batas Teknologi:** Saat emosi anak memuncak (tantrum), antarmuka harus berani menghilang total (*Mode Gelap Total*) agar interaksi kembali ke pelukan dan kehadiran fisik ibu.
-4. **Konsisten dengan Landing Page:** Menurunkan langsung identitas visual landing page **Slonest**—palet hangat krem/hijau sage/terakota lembut, sudut membulat organik, serta karakter maskot kungkang (*sloth*).
+4. **Konsisten dengan Landing Page:** Menurunkan langsung identitas visual landing page **Slonest**—palet hangat krem/hijau sage/terakota lembut, sudut membulat organik, serta karakter maskot Kukang (*sloth*).
 
 ## 2. Sistem Desain (*Design Tokens*)
 

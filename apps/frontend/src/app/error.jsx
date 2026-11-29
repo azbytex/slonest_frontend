@@ -12,7 +12,7 @@ export default function ErrorPage({ error, reset }) {
     <main className="min-h-screen bg-surface flex flex-col items-center justify-center gap-5 px-8 text-center">
       <img
         src="/images/sloth_nest_avatar.png"
-        alt="Maskot Kungkang Slonest"
+        alt="Maskot Kukang Slonest"
         className="w-28 h-28 rounded-full object-cover mix-blend-multiply"
       />
       <div className="flex flex-col gap-2">

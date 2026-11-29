@@ -13,7 +13,7 @@ class FallbackStory:
 
 _GENERIC = FallbackStory(
     story_text=(
-        "Wah, kamu menemukan {name} di sekitarmu! Si kungkang jadi penasaran bagaimana bentuk "
+        "Wah, kamu menemukan {name} di sekitarmu! Si Kukang jadi penasaran bagaimana bentuk "
         "dan rasanya kalau disentuh langsung dengan kedua tangan. Benda nyata ternyata menyimpan "
         "banyak cerita seru yang tidak ada di layar. Yuk tunjukkan temuan hebat ini ke Ibu!"
     ),
@@ -23,7 +23,7 @@ _GENERIC = FallbackStory(
 _BY_KEYWORD: dict[str, FallbackStory] = {
     "mainan": FallbackStory(
         story_text=(
-            "Si kungkang menemukan sahabat bermainmu yang sudah menunggu dari tadi di sudut "
+            "Si Kukang menemukan sahabat bermainmu yang sudah menunggu dari tadi di sudut "
             "ruangan. {name} ini ternyata jauh lebih seru diajak berpetualang langsung daripada "
             "menonton video di layar. Yuk ajak dia menyapa Ibu sekarang!"
         ),
@@ -32,7 +32,7 @@ _BY_KEYWORD: dict[str, FallbackStory] = {
     "buku": FallbackStory(
         story_text=(
             "Halaman kertas dan warna nyata selalu siap menampung cerita baru dari imajinasimu. "
-            "Si kungkang suka sekali melihat {name} yang menunggu dibuka tanpa perlu layar "
+            "Si Kukang suka sekali melihat {name} yang menunggu dibuka tanpa perlu layar "
             "menyala. Yuk buka satu halaman bersama Ibu!"
         ),
         chat_question="Kalau kamu menggambar satu hal dari hari ini, gambar apa yang paling seru?",
@@ -40,7 +40,7 @@ _BY_KEYWORD: dict[str, FallbackStory] = {
     "gelas": FallbackStory(
         story_text=(
             "Di dekatmu ada {name} yang setia menemani waktu istirahat di rumah. Kata si "
-            "kungkang, minum pelan-pelan bikin mata dan pikiran lebih segar setelah melihat "
+            "Kukang, minum pelan-pelan bikin mata dan pikiran lebih segar setelah melihat "
             "layar. Yuk letakkan HP dan ceritakan harimu ke Ibu."
         ),
         chat_question="Minuman apa yang paling enak kita buat bareng hari ini?",
@@ -48,7 +48,7 @@ _BY_KEYWORD: dict[str, FallbackStory] = {
     "tanaman": FallbackStory(
         story_text=(
             "Daun hijau {name} ini memancarkan ketenangan alami untuk mata yang lelah. Si "
-            "kungkang mengajakmu menyentuh daunnya pelan sambil menarik napas panjang tiga kali. "
+            "Kukang mengajakmu menyentuh daunnya pelan sambil menarik napas panjang tiga kali. "
             "Dunia nyata di sekitar rumah ternyata penuh warna indah ya!"
         ),
         chat_question="Menurutmu tanaman ini lebih suka disiram pagi atau sore hari?",
