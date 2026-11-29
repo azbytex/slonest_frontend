@@ -147,9 +147,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
                 setDigits(['', '', '', '']);
                 window.sessionStorage.removeItem(storageKey);
             }
-            if (next.phase === 'simpan' || next.lastEvent === 'memory:delete' || next.lastEvent === 'story:synced') {
-                refreshPersistedMemories();
-            }
+
             prevPhaseRef.current = next.phase;
             setRoomState(next);
             onStateChangeRef.current?.(next);
@@ -160,9 +158,20 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         const handleRedaTick = ({ remainingSec }) => {
             setRoomState((prev) => ({ ...prev, redaRemainingSec: remainingSec }));
         };
+        const handleMemoriesSync = (event) => {
+            if (!event || !event.type) return;
+            if (event.type === 'upsert' && event.story) {
+                setPersistedMemories((prev) => [event.story, ...prev.filter((m) => m.id !== event.story.id)]);
+            } else if (event.type === 'delete' && event.id) {
+                setPersistedMemories((prev) => prev.filter((m) => m.id !== event.id));
+            } else if (event.type === 'clear') {
+                setPersistedMemories([]);
+            }
+        };
         socket.on('room:state', handleState);
         socket.on('nego:tick', handleNegoTick);
         socket.on('reda:tick', handleRedaTick);
+        socket.on('memories:sync', handleMemoriesSync);
         const savedCode = window.sessionStorage.getItem(storageKey);
         if (!externalCode && savedCode && /^\d{4}$/.test(savedCode)) {
             setDigits(savedCode.split(''));
@@ -175,6 +184,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
             socket.off('room:state', handleState);
             socket.off('nego:tick', handleNegoTick);
             socket.off('reda:tick', handleRedaTick);
+            socket.off('memories:sync', handleMemoriesSync);
             stopCamera();
         };
     }, [socketChannel, storageKey, refreshPersistedMemories, stopCamera]);
@@ -426,9 +436,9 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         let detectionSource = null;
         if (cameraReady && videoRef.current && videoRef.current.videoWidth > 0) {
             const canvas = document.createElement('canvas');
-            canvas.width = 480;
+            canvas.width = 360;
             canvas.height =
-                Math.round((videoRef.current.videoHeight / videoRef.current.videoWidth) * 480) || 640;
+                Math.round((videoRef.current.videoHeight / videoRef.current.videoWidth) * 360) || 480;
             const ctx = canvas.getContext('2d');
             if (ctx) {
                 if (mirrorCamera) {
@@ -440,7 +450,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
                 } else {
                     ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
                 }
-                snapshotUrl = canvas.toDataURL('image/jpeg', 0.8);
+                snapshotUrl = canvas.toDataURL('image/jpeg', 0.72);
                 detectionSource = canvas;
             }
         }
@@ -486,12 +496,13 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         const chosen = customObjectName.trim() || category;
         await streamStoryForObject(chosen, capturedPhoto || '/images/step_03_beralih.png');
     };
-    const handleSaveToMemoryBook = async () => {
+    const handleSaveToMemoryBook = () => {
         if (saveLockRef.current || savingMemory || savedMemoryDone || !roomState.code || !activeObjectName || !streamStoryText)
             return;
         saveLockRef.current = true;
         triggerSoftHaptic(16);
         setSavingMemory(true);
+        setSavedMemoryDone(true);
         const payload = {
             id: `story-${Date.now()}`,
             roomCode: roomState.code,
@@ -502,22 +513,13 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
                 `Hal seru apa tentang ${activeObjectName.toLowerCase()} yang pengin diceritakan ke Ibu?`,
             createdAt: new Date().toISOString(),
         };
-        try {
-            const res = await fetch('/api/memories', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload),
-            });
-            if (res.ok) {
-                const data = (await res.json());
-                if (Array.isArray(data.memories)) {
-                    setPersistedMemories(data.memories);
-                    }
-            }
-        }
-        catch {
-            // Proceed smoothly even if offline
-        }
+        setPersistedMemories((prev) => [payload, ...prev.filter((m) => m.id !== payload.id)]);
+        setRoomState((prev) => ({
+            ...prev,
+            phase: 'simpan',
+            currentStory: payload,
+            lastEvent: 'story:synced',
+        }));
         getSocket(socketChannel).emit('story:synced', {
             id: payload.id,
             code: roomState.code,
@@ -527,8 +529,14 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
             chatQuestion: payload.chatQuestion,
             createdAt: payload.createdAt,
         });
-        setSavedMemoryDone(true);
         setSavingMemory(false);
+        fetch('/api/memories', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        }).catch(() => {
+            // Proceed smoothly even if offline
+        });
     };
     const handleBackFromReda = () => {
         if (!roomState.code) return;
