@@ -1,0 +1,15 @@
+{
+  "name": "@slonest/ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pembungkus npm agar Turborepo bisa menjalankan task AI service (Python, dikelola uv).",
+  "scripts": {
+    "dev": "uv run uvicorn slonest_ai.main:app --reload --host 0.0.0.0 --port 8000",
+    "start": "uv run uvicorn slonest_ai.main:app --host 0.0.0.0 --port 8000",
+    "lint": "uv run ruff check . && uv run ruff format --check .",
+    "format": "uv run ruff format . && uv run ruff check --fix .",
+    "typecheck": "uv run mypy",
+    "test": "uv run pytest",
+    "export:yolo": "uv run --extra vision python scripts/export_yolo.py"
+  }
+}
