@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     # Ollama (dokumen konsep §4.2B)
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen2.5:3b"
-    ollama_num_ctx: int = 512
+    ollama_num_ctx: int = 768
     ollama_num_predict: int = 130
     ollama_temperature: float = 0.7
     ollama_top_p: float = 0.9

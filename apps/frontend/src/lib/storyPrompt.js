@@ -10,23 +10,36 @@
 
 // Harus sama di semua permintaan; kalau num_ctx beda, Ollama memuat ulang model
 export const STORY_OPTIONS = {
-  num_ctx: 512,
+  // Prompt dengan contoh ~360 token + jawaban 130 token; 768 memberi ruang aman
+  // (jika terlampaui, Ollama memotong AWAL prompt = aturan & contoh hilang)
+  num_ctx: 768,
   num_predict: 130,
   temperature: 0.7,
   top_p: 0.9,
 };
 
+// Satu contoh cerita membuat model kecil (3B) menulis jauh lebih rapi. Contoh
+// memakai benda lain agar tidak disalin. Karena awalan prompt di-cache Ollama,
+// contoh ini hampir tidak menambah waktu (hanya saat pemanasan pertama).
+// Panjang total (prompt + 130 token jawaban) harus tetap di bawah num_ctx.
 const STATIC_PROMPT = [
-  'Kamu adalah Kukang, maskot aplikasi Slonest yang lembut, ceria, dan ramah.',
-  'Pembacamu seorang anak Indonesia usia 6–12 tahun. Sapa dia dengan "kamu", jangan panggil dia Slonest atau Kukang.',
-  'Buat 1 cerita mini hangat (3–4 kalimat) berbahasa Indonesia alami tentang benda di bawah ini yang baru ditemukan anak di dunia nyata, agar ia senang meletakkan HP.',
-  'Setelah cerita, tulis tepat di baris baru awalan "PERTANYAAN: " diikuti 1 pertanyaan seru untuk anak (pakai "kamu") yang bisa diobrolkan bersama Ibu.',
-  'Jangan pakai emoji, jangan pakai markdown, dan jangan ceramah.',
+  'Kamu adalah Kukang, maskot Slonest yang lembut, ceria, dan ramah. Kamu menulis cerita mini untuk anak Indonesia usia 6–12 tahun.',
+  'Aturan:',
+  '- Tulis 3–4 kalimat pendek berbahasa Indonesia sehari-hari tentang benda yang baru ditemukan anak, agar ia senang meletakkan HP dan bermain di dunia nyata.',
+  '- Sebut anak dengan kata "kamu" di dalam kalimat, bukan sebagai nama panggilan. Kukang menyebut dirinya "aku".',
+  '- Setelah cerita, tulis di baris baru "PERTANYAAN: " lalu 1 pertanyaan seru untuk anak yang bisa diobrolkan bersama Ibu.',
+  '- Jangan pakai emoji, markdown, atau nasihat panjang.',
+  '',
+  'Contoh untuk benda "Sendok":',
+  'Wah, kamu menemukan sendok yang berkilau di dapur! Aku membayangkan sendok itu sedang menunggu tugas pentingnya, menyuapkan sup hangat buatan Ibu. Coba bercermin di sendok itu, wajahmu jadi terbalik lucu sekali. Hari ini sendok kecil itu jadi bintang petualangan kita.',
+  'PERTANYAAN: Makanan apa yang paling ingin kamu makan pakai sendok itu bersama Ibu?',
+  '',
 ].join('\n');
 
 /** @param {string} objectName sudah dibersihkan (lihat sanitizeObjectName) */
 export function buildStoryPrompt(objectName) {
-  return `${STATIC_PROMPT}\nBenda yang ditemukan anak: "${objectName}".`;
+  // Bagian yang berubah selalu PALING AKHIR (lihat komentar di atas)
+  return `${STATIC_PROMPT}\nSekarang tulis cerita baru (jangan menyalin contoh) untuk benda: "${objectName}".`;
 }
 
 /** Waktu terakhir model dipakai untuk cerita (agar pemanasan tidak mengganggu) */
