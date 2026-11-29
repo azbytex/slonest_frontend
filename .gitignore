@@ -7,11 +7,10 @@ data
 .env.local
 .env.*.local
 *.log
+*.zip
 .DS_Store
 next-env.d.ts
 tsconfig.tsbuildinfo
-
-# Landing page — work in progress, belum siap dipush
-slonest_landingpage/
+slonest_landingpage/assets/screen.webp
 
 
