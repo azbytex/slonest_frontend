@@ -68,6 +68,44 @@ summary::-webkit-details-marker {
   display: none;
 }
 
+/* Landing page smooth 2.2s fade-in + single-open FAQ accordion */
+.landing-fade-shell {
+  opacity: 1;
+  transition: opacity 2200ms cubic-bezier(0.42, 0, 0.58, 1);
+  will-change: opacity;
+}
+
+.landing-fade-shell.is-fading-in {
+  opacity: 0;
+}
+
+.faq-chevron {
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.faq-item[data-open='true'] .faq-chevron {
+  transform: rotate(180deg);
+}
+
+.faq-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 260ms ease;
+}
+
+.faq-item[data-open='true'] .faq-panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.faq-panel-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
 @keyframes screen-fade-enter {
   from {
     opacity: 0;
@@ -430,6 +468,14 @@ summary::-webkit-details-marker {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .landing-fade-shell,
+  .faq-chevron,
+  .faq-panel {
+    transition: none;
+  }
+  .landing-fade-shell.is-fading-in {
+    opacity: 1;
+  }
   .animate-screen-enter,
   .animate-bottom-sheet,
   .animate-sloth-sway,

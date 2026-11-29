@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slonest-pwa-v3';
+const CACHE_NAME = 'slonest-pwa-v4';
 
 const REQUIRED_ASSETS = [
   '/',
@@ -58,12 +58,13 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/socket.io') || url.pathname.startsWith('/api/')) return;
 
-  // Cache-first for static models, sounds, icons, and images
+  // Cache-first for static models, sounds, icons, images, and landing assets
   if (
     url.pathname.startsWith('/models/') ||
     url.pathname.startsWith('/sounds/') ||
     url.pathname.startsWith('/icons/') ||
-    url.pathname.startsWith('/images/')
+    url.pathname.startsWith('/images/') ||
+    url.pathname.startsWith('/landing/')
   ) {
     event.respondWith(
       caches.match(request).then(
