@@ -4,10 +4,10 @@ import { Server as SocketIOServer } from 'socket.io';
 import { initDb } from './src/lib/db.js';
 
 const dev = process.env.NODE_ENV !== 'production';
-const hostname = process.env.HOSTNAME || '0.0.0.0';
+const bindHost = process.env.BIND_HOST || undefined;
 const port = Number.parseInt(process.env.PORT || '3000', 10);
 
-const app = next({ dev, dir: '.', hostname, port });
+const app = next({ dev, dir: '.', hostname: bindHost || '0.0.0.0', port });
 const handle = app.getRequestHandler();
 
 /** @type {Map<string, any>} */
@@ -499,8 +499,16 @@ app.prepare().then(async () => {
     });
   });
 
-  httpServer.listen(port, hostname, () => {
-    console.log(`> Slonest PWA & Socket.IO siap di http://localhost:${port}`);
-  });
+  const onListening = () => {
+    const addr = httpServer.address();
+    const hostLabel = typeof addr === 'object' && addr ? addr.address : bindHost || 'dual-stack';
+    console.log(`> Slonest PWA & Socket.IO siap di http://localhost:${port} (bind ${hostLabel}:${port})`);
+  };
+
+  if (bindHost) {
+    httpServer.listen(port, bindHost, onListening);
+  } else {
+    httpServer.listen(port, onListening);
+  }
 });
 
