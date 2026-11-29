@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { readJsonLimited } from '@/lib/readJson';
 import { familyIdFromRequest } from '@/lib/familyAuth';
 import { savePushSubscription } from '@/lib/pushStore';
 export const dynamic = 'force-dynamic';
@@ -13,7 +14,11 @@ export async function POST(req) {
         return NextResponse.json({ ok: false, error: 'Kunci keluarga tidak valid.' }, { status: 401 });
     }
     try {
-        const body = (await req.json());
+        const parsed = await readJsonLimited(req, 16 * 1024);
+        if (!parsed.ok) {
+            return NextResponse.json({ ok: false, error: parsed.error }, { status: parsed.status });
+        }
+        const body = parsed.data ?? {};
         const endpoint = body?.subscription?.endpoint;
         if (typeof endpoint !== 'string' || !endpoint.startsWith('https://') || endpoint.length > 2048) {
             return NextResponse.json({ ok: false, error: 'Subscription tidak lengkap.' }, { status: 400 });

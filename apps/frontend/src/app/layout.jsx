@@ -34,11 +34,19 @@ export const viewport = {
     viewportFit: 'cover',
     themeColor: '#5E9A7A',
 };
+// Material Symbols yang dipakai aplikasi, urut abjad (syarat Google Fonts icon_names)
+const ICON_NAMES = [
+    'arrow_forward', 'backspace', 'check', 'chevron_left', 'close', 'content_copy', 'delete',
+    'devices', 'expand_more', 'install_mobile', 'menu_book', 'photo_camera', 'refresh',
+    'settings', 'spa', 'star', 'visibility', 'visibility_off', 'wb_sunny',
+].join(',');
 export default function RootLayout({ children, }) {
     return (<html lang="id" className={`${nunito.variable} ${plusJakartaSans.variable}`}>
       <head>
         <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet"/>
-        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet"/>
+        {/* Hanya ikon yang dipakai (beberapa KB, bukan font penuh beberapa MB) agar cepat di WiFi ramai.
+            Menambah ikon baru? Tambahkan namanya ke ICON_NAMES (urut abjad). */}
+        <link href={`https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=${ICON_NAMES}&display=block`} rel="stylesheet"/>
       </head>
       <body className="bg-surface-base text-text-primary font-sans antialiased selection:bg-accent-tenang-soft selection:text-text-primary">
         <PwaPushRegistrar />

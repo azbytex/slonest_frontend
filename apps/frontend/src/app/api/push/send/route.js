@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { readJsonLimited } from '@/lib/readJson';
 import webpush from 'web-push';
 import { familyIdFromRequest } from '@/lib/familyAuth';
 import { getSubscriptionsForFamily, removePushSubscription } from '@/lib/pushStore';
@@ -24,7 +25,11 @@ export async function POST(req) {
         if (!configureVapid()) {
             return NextResponse.json({ ok: false, error: 'VAPID keys belum dikonfigurasi di .env.' }, { status: 500 });
         }
-        const body = (await req.json());
+        const parsed = await readJsonLimited(req, 16 * 1024);
+        if (!parsed.ok) {
+            return NextResponse.json({ ok: false, error: parsed.error }, { status: parsed.status });
+        }
+        const body = parsed.data ?? {};
         const roomCode = String(body.roomCode ?? '').trim().slice(0, 4);
         const targets = getSubscriptionsForFamily(familyId, 'anak');
         if (targets.length === 0) {

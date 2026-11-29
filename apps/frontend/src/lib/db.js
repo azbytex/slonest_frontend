@@ -107,6 +107,24 @@ async function ensureSchema() {
   return globalThis.__slonestPgInitPromise;
 }
 
+/** Cek cepat untuk /api/health: true jika database menjawab dalam `timeoutMs`. */
+export async function checkDb(timeoutMs = 2000) {
+  const pool = getPool();
+  const timeout = new Promise((_, reject) => {
+    setTimeout(() => reject(new Error('timeout')), timeoutMs).unref?.();
+  });
+  await Promise.race([pool.query('SELECT 1'), timeout]);
+  return true;
+}
+
+/** Tutup pool saat server dimatikan. */
+export async function closeDb() {
+  if (globalThis.__slonestPgPool) {
+    await globalThis.__slonestPgPool.end();
+    globalThis.__slonestPgPool = null;
+  }
+}
+
 /** Run once at startup — idempotent CREATE TABLE IF NOT EXISTS */
 export async function initDb() {
   await ensureSchema();

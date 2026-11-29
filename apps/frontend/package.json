@@ -6,7 +6,8 @@
     "dev": "node server.mjs",
     "build": "next build",
     "start": "cross-env NODE_ENV=production node server.mjs",
-    "memories:claim": "node scripts/claim-legacy-memories.mjs"
+    "memories:claim": "node scripts/claim-legacy-memories.mjs",
+    "test:smoke": "node scripts/smoke-test.mjs"
   },
   "dependencies": {
     "cross-env": "^10.1.0",

@@ -1,8 +1,14 @@
 import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
+import nextEnv from '@next/env';
 import next from 'next';
 import { Server as SocketIOServer } from 'socket.io';
-import { initDb } from './src/lib/db.js';
+import { closeDb, initDb } from './src/lib/db.js';
+
+// Muat .env / .env.production sebelum membaca process.env di bawah.
+// Tanpa ini PORT, TRUST_PROXY, dll. dari file .env diabaikan (Next baru
+// memuatnya saat app.prepare()).
+nextEnv.loadEnvConfig(process.cwd(), process.env.NODE_ENV !== 'production');
 
 const dev = process.env.NODE_ENV !== 'production';
 const bindHost = process.env.BIND_HOST || undefined;
@@ -31,7 +37,7 @@ function generateUniqueCode() {
 // - per koneksi (ketat): satu HP yang salah terus diblokir sendiri
 // - per IP (longgar): banyak orang di WiFi venue yang sama (satu IP publik) tetap
 //   bisa pairing, tapi pemindaian ribuan kode tetap butuh berjam-jam
-// Di belakang reverse proxy (Nginx/Caddy/Railway) set TRUST_PROXY=1 agar IP
+// Di belakang reverse proxy (Nginx/Caddy) set TRUST_PROXY=1 agar IP
 // asli dibaca dari X-Forwarded-For; tanpa itu semua klien terlihat satu IP.
 const SOCKET_JOIN_FAIL_LIMIT = 8;
 const JOIN_FAIL_LIMIT = Number.parseInt(process.env.JOIN_FAIL_LIMIT || '300', 10);
@@ -660,5 +666,26 @@ app.prepare().then(async () => {
   } else {
     httpServer.listen(port, onListening);
   }
+
+  // Mati dengan rapi saat restart/deploy (PM2, Docker, systemd kirim SIGTERM)
+  let shuttingDown = false;
+  const shutdown = (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`> ${signal} diterima, menutup server...`);
+    for (const code of rooms.keys()) {
+      clearNegoTimer(code);
+      clearRedaTimer(code);
+    }
+    const forceExit = setTimeout(() => process.exit(0), 8000);
+    forceExit.unref();
+    io.close(() => {
+      closeDb()
+        .catch(() => {})
+        .finally(() => process.exit(0));
+    });
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 });
 

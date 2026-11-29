@@ -6,11 +6,14 @@ import {
   listSavedMemories,
 } from '@/lib/db';
 import { familyIdFromRequest } from '@/lib/familyAuth';
+import { readJsonLimited } from '@/lib/readJson';
 
 export const dynamic = 'force-dynamic';
 
 const NO_STORE = { 'Cache-Control': 'no-store, max-age=0' };
-const MAX_PHOTO_CHARS = 10 * 1024 * 1024; // ~7.5 MB gambar asli dalam base64
+// Foto dikecilkan di HP jadi ~100-300 KB; 3 MB base64 masih memberi ruang lega
+const MAX_PHOTO_CHARS = 3 * 1024 * 1024;
+const MAX_BODY_BYTES = MAX_PHOTO_CHARS + 64 * 1024;
 const MAX_TEXT_CHARS = 4000;
 const MAX_SHORT_CHARS = 120;
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/;
@@ -44,12 +47,11 @@ export async function POST(req) {
   const familyId = familyIdFromRequest(req);
   if (!familyId) return unauthorized();
 
-  let body;
-  try {
-    body = await req.json();
-  } catch {
-    return badRequest('Format data tidak valid.');
+  const parsed = await readJsonLimited(req, MAX_BODY_BYTES);
+  if (!parsed.ok) {
+    return NextResponse.json({ ok: false, error: parsed.error }, { status: parsed.status, headers: NO_STORE });
   }
+  const body = parsed.data;
 
   const id = String(body?.id || `story-${Date.now()}`);
   const objectName = String(body?.objectName || '').trim();
