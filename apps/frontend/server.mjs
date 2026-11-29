@@ -6,6 +6,7 @@ import { Server as SocketIOServer } from 'socket.io';
 import { closeDb, initDb, insertSavedMemory } from './src/lib/db.js';
 import { familyIdFromKey } from './src/lib/familyAuth.js';
 import { checkPhoto, normalizeMemoryEntry } from './src/lib/memoryEntry.js';
+import { STORY_OPTIONS, buildStoryPrompt, msSinceOllamaUsed } from './src/lib/storyPrompt.js';
 
 // Muat .env / .env.production sebelum membaca process.env di bawah.
 // Tanpa ini PORT, TRUST_PROXY, dll. dari file .env diabaikan (Next baru
@@ -706,22 +707,28 @@ app.prepare().then(async () => {
   // Di CPU, memuat model butuh ~6 detik; kalau hanya dimuat oleh permintaan cerita
   // (yang dibatalkan setelah 6 detik), model tidak pernah sempat tinggal di RAM.
   const ollamaBase = (process.env.OLLAMA_URL || '').replace(/\/+$/, '');
+  const WARM_INTERVAL_MS = 4 * 60 * 1000;
   if (ollamaBase) {
     let warming = false;
     let ollamaWarmLogged = false;
     const warmOllama = async () => {
       if (warming) return;
+      // AI baru saja dipakai anak: model & awalan prompt pasti masih hangat,
+      // jangan berebut CPU dengan cerita yang sedang dibuat
+      if (ollamaWarmLogged && msSinceOllamaUsed() < WARM_INTERVAL_MS) return;
       warming = true;
       try {
         const res = await fetch(`${ollamaBase}/api/generate`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          // Prompt kosong = hanya memuat model; num_ctx sama dengan /api/story
+          // Memuat model sekaligus "menghafal" awalan prompt cerita (opsi sama
+          // dengan /api/story), cukup 1 token agar cepat selesai
           body: JSON.stringify({
             model: process.env.OLLAMA_MODEL || 'qwen2.5:3b',
-            prompt: '',
+            prompt: buildStoryPrompt('Buku'),
+            stream: false,
             keep_alive: -1,
-            options: { num_ctx: 512 },
+            options: { ...STORY_OPTIONS, num_predict: 1 },
           }),
           signal: AbortSignal.timeout(180000),
         });
@@ -737,7 +744,7 @@ app.prepare().then(async () => {
       }
     };
     setTimeout(warmOllama, 3000).unref();
-    setInterval(warmOllama, 4 * 60 * 1000).unref();
+    setInterval(warmOllama, WARM_INTERVAL_MS).unref();
   }
 
   // Mati dengan rapi saat restart/deploy (PM2, Docker, systemd kirim SIGTERM)

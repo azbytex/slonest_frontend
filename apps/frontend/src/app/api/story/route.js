@@ -1,10 +1,9 @@
 import { buildDummyStoryForCategory } from '@/lib/dummyStory';
 import { readJsonLimited } from '@/lib/readJson';
+import { STORY_OPTIONS, buildStoryPrompt, markOllamaUsed } from '@/lib/storyPrompt';
 export const dynamic = 'force-dynamic';
 // Batas tunggu token pertama sebelum beralih ke cerita cadangan (STORY_TIMEOUT_S)
 const CIRCUIT_TIMEOUT_MS = Math.max(2, Number.parseFloat(process.env.STORY_TIMEOUT_S || '6') || 6) * 1000;
-// Harus sama dengan pemanasan model di server.mjs, kalau beda Ollama memuat ulang model
-const OLLAMA_NUM_CTX = 512;
 const TOTAL_TIMEOUT_MS = 25000;
 const BREAKER_SLOW_MS = 10000;
 const BREAKER_ERROR_MS = 30000;
@@ -30,13 +29,7 @@ export async function POST(req) {
     const parsed = await readJsonLimited(req, 4 * 1024);
     const objectName = (parsed.ok && sanitizeObjectName(parsed.data?.objectName)) || 'Benda Unik';
     const ollamaBase = (process.env.OLLAMA_URL || 'http://127.0.0.1:11434').replace(/\/+$/, '');
-    const prompt = [
-        `Kamu adalah Kukang, maskot aplikasi Slonest yang lembut, ceria, dan ramah.`,
-        `Pembacamu seorang anak Indonesia usia 6–12 tahun. Sapa dia dengan "kamu", jangan panggil dia Slonest atau Kukang.`,
-        `Buat 1 cerita mini hangat (3–4 kalimat) berbahasa Indonesia alami tentang benda bernama "${objectName}" yang baru ditemukan anak di dunia nyata agar ia senang meletakkan HP.`,
-        `Setelah cerita, tulis tepat di baris baru awalan "PERTANYAAN: " diikuti 1 pertanyaan seru untuk anak (pakai "kamu") yang bisa diobrolkan bersama Ibu.`,
-        `Jangan pakai emoji, jangan pakai markdown, dan jangan ceramah.`,
-    ].join('\n');
+    const prompt = buildStoryPrompt(objectName);
     const encoder = new TextEncoder();
     const stream = new ReadableStream({
         async start(controller) {
@@ -68,6 +61,7 @@ export async function POST(req) {
                 return;
             }
             try {
+                markOllamaUsed();
                 const res = await fetch(`${ollamaBase}/api/generate`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -78,12 +72,7 @@ export async function POST(req) {
                         stream: true,
                         // Model tetap di RAM (memuat ulang butuh ~6 detik di CPU)
                         keep_alive: -1,
-                        options: {
-                            num_ctx: OLLAMA_NUM_CTX,
-                            num_predict: 130,
-                            temperature: 0.7,
-                            top_p: 0.9,
-                        },
+                        options: STORY_OPTIONS,
                     }),
                 });
                 if (!res.ok || !res.body) {
