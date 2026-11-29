@@ -1,13 +1,12 @@
 <div align="center">
 
-<img src="public/images/logo-slonest.jpg" alt="Slonest" width="120" />
+<img src="public/icons/icon-512.png" alt="Slonest" width="120" />
 
-# 🦥 Slonest
+# Slonest
 
 **Slow the scroll, bring out their best.**
 
-Jembatan transisi lembut **dua layar** untuk Ibu & anak usia 6–12 tahun.
-Bukan pemblokir, bukan alarm. Ini ajakan hangat untuk menaruh HP dan kembali ke dunia nyata.
+Aplikasi web dua layar untuk Ibu dan anak usia 6–12 tahun. Ibu mengirim ajakan jeda dari HP-nya, lalu HP anak menuntun anak menaruh HP dan mencari benda di sekitarnya.
 
 ![Next.js](https://img.shields.io/badge/Next.js-15-000?logo=nextdotjs)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=000)
@@ -25,45 +24,43 @@ Bukan pemblokir, bukan alarm. Ini ajakan hangat untuk menaruh HP dan kembali ke 
 
 ---
 
-## ✨ Kenapa Slonest?
+## Latar Belakang
 
-Aplikasi *parental control* biasanya penuh warna merah, ikon gembok, dan grafik pengawasan. Slonest sengaja tidak begitu. Kami memakai pendekatan **active parental mediation** dengan *Calm UI*:
+Aplikasi *parental control* pada umumnya memakai warna merah, ikon gembok, dan grafik pengawasan. Slonest memakai pendekatan *active parental mediation* dengan tampilan yang tenang:
 
-- 🌉 **Jembatan, bukan hukuman.** Tidak ada layar blokir, warna darurat, atau kalimat perintah.
-- 📱📱 **Dua peran, dua layar.** HP Ibu jadi remote yang empatik, HP Anak terasa seperti buku cerita.
-- 🌑 **Tahu kapan harus mundur.** Saat anak tantrum, layar bisa menghilang total (*Mode Gelap*) supaya yang bicara adalah pelukan Ibu.
-- 🔒 **Privasi dulu.** Deteksi benda jalan **di perangkat anak** (WebAssembly), cerita dibuat oleh LLM **lokal** via Ollama.
+- **Tanpa hukuman.** Slonest tidak menampilkan layar blokir, warna darurat, bunyi alarm, atau kalimat perintah.
+- **Dua peran.** Ibu memegang kendali dari `/ibu` dengan satu tangan. Anak melihat `/anak` sebagai layar penuh yang mirip buku cerita.
+- **Mode Gelap Total.** Saat anak tantrum, Ibu bisa meredupkan layar anak sepenuhnya dan menghentikan semua timer.
+- **Data tetap di rumah.** Browser anak menjalankan deteksi benda lewat WebAssembly. Ollama di server lokal menulis ceritanya.
 
-## 🔄 Alur 4 Fase
+## Alur 4 Fase
 
-| | Fase | Apa yang terjadi |
+| | Fase | Yang terjadi |
 |---|---|---|
-| <img src="public/images/step_01_ketuk.png" width="80" /> | **1. Ketuk** | Ibu mengirim sapaan lembut ke HP anak. Anak boleh **nego** sekali (+2 menit) kalau Ibu mengizinkan. |
-| <img src="public/images/step_02_reda.png" width="80" /> | **2. Reda** | Hitung mundur 1–3 menit yang menenangkan. Di belakang layar, model YOLO dimuat diam-diam. |
-| <img src="public/images/step_03_beralih.png" width="80" /> | **3. Beralih** | Anak memotret benda nyata di sekitarnya. YOLOv8n mengenali bendanya, si kungkang menulis cerita mini tentang benda itu. |
-| <img src="public/images/step_04_simpan.png" width="80" /> | **4. Simpan** | Cerita + foto masuk ke **Buku Kenangan**, lengkap dengan satu pertanyaan obrolan untuk Ibu & anak. |
+| <img src="public/images/step_01_ketuk.png" width="80" /> | **1. Ketuk** | Ibu mengirim sapaan ke HP anak. Kalau Ibu mengizinkan, anak boleh nego satu kali untuk tambahan 2 menit. |
+| <img src="public/images/step_02_reda.png" width="80" /> | **2. Reda** | Anak melihat hitung mundur 1–3 menit. Selama itu aplikasi memuat model YOLO di latar belakang. |
+| <img src="public/images/step_03_beralih.png" width="80" /> | **3. Beralih** | Anak memotret benda di sekitarnya. YOLOv8n mengenali bendanya, lalu si kungkang menulis cerita pendek tentang benda itu. |
+| <img src="public/images/step_04_simpan.png" width="80" /> | **4. Simpan** | Anak menyimpan cerita dan foto ke **Buku Kenangan**, bersama satu pertanyaan untuk dibahas berdua dengan Ibu. |
 
-Kapan saja Ibu bisa menekan **Mode Gelap Total**: layar anak langsung redup, semua timer berhenti.
-
-## 🧠 Arsitektur
+## Arsitektur
 
 ```mermaid
 flowchart LR
-  subgraph Ibu["📱 HP Ibu  /ibu"]
-    I[Kontrol empatik]
+  subgraph Ibu["HP Ibu  /ibu"]
+    I[Kontrol Ibu]
   end
-  subgraph Anak["📱 HP Anak  /anak"]
+  subgraph Anak["HP Anak  /anak"]
     A[Layar cerita]
     Y[YOLOv8n ONNX<br/>WASM di browser]
   end
-  subgraph Server["🖥️ server.mjs  (Next.js + Socket.IO)"]
+  subgraph Server["server.mjs  (Next.js + Socket.IO)"]
     R[(Room state<br/>in-memory)]
     API["/api/story"]
     MEM["/api/memories"]
     PUSH["/api/push/*"]
     DB[(SQLite<br/>node:sqlite)]
   end
-  O[🦙 Ollama<br/>qwen2.5:3b]
+  O[Ollama<br/>qwen2.5:3b]
 
   I <-- socket.io --> R
   A <-- socket.io --> R
@@ -73,15 +70,15 @@ flowchart LR
   I --> PUSH -. web push .-> A
 ```
 
-**Yang menarik di balik layar:**
+Detail teknis:
 
-- **Room 4 digit.** Ibu membuat room, anak masuk dengan kode yang tampil di HP Ibu. Fase, timer nego, dan timer reda semuanya dikendalikan server lalu disiarkan ke kedua layar.
-- **Deteksi tanpa NMS.** [`src/lib/yolo.js`](src/lib/yolo.js) hanya memindai baris skor kelas 5–83 dari tensor `[1, 84, 8400]` dan sengaja melewati kelas `person`, supaya tangan atau wajah anak tidak ikut terdeteksi. Label COCO diterjemahkan ke Bahasa Indonesia ([`coco-id.js`](src/lib/coco-id.js)).
-- **Circuit breaker LLM.** [`/api/story`](src/app/api/story/route.js) men-*stream* jawaban Ollama. Kalau Ollama mati atau lebih dari 6 detik, cerita cadangan dikirim kata per kata, jadi anak tidak pernah melihat error.
-- **Gagal dengan anggun.** Model YOLO tidak ada? Kamera ditolak? Aplikasi tetap jalan dengan deteksi simulasi.
-- **PWA penuh.** Bisa di-*install*, punya shortcut Mode Ibu / Mode Anak, dan mendukung Web Push (VAPID).
+- **Room 4 digit.** Ibu membuat room dan anak masuk dengan kode yang tampil di HP Ibu. Server memegang fase, timer nego, dan timer reda, lalu mengirim state terbaru ke kedua layar.
+- **Deteksi tanpa NMS.** [`src/lib/yolo.js`](src/lib/yolo.js) memindai baris skor kelas 5–83 dari tensor `[1, 84, 8400]` dan melewati kelas `person` supaya tangan atau wajah anak tidak terdeteksi. [`coco-id.js`](src/lib/coco-id.js) menerjemahkan label COCO ke Bahasa Indonesia.
+- **Batas waktu LLM 6 detik.** [`/api/story`](src/app/api/story/route.js) mengalirkan jawaban Ollama ke anak. Kalau Ollama mati atau melewati 6 detik, server mengirim cerita cadangan kata per kata, jadi anak tidak melihat pesan error.
+- **Cadangan deteksi.** Kalau file model tidak ada atau anak menolak izin kamera, aplikasi memakai deteksi simulasi.
+- **PWA.** Pengguna bisa memasang Slonest di layar utama, membuka shortcut Mode Ibu atau Mode Anak, dan menerima Web Push (VAPID).
 
-## 🗺️ Halaman
+## Halaman
 
 | Rute | Fungsi |
 |---|---|
@@ -90,11 +87,11 @@ flowchart LR
 | `/ibu` | Mode Ibu: pairing, ketuk, pengaturan, mode gelap |
 | `/anak` | Mode Anak: layar penuh tanpa distraksi |
 | `/kenangan` | Buku Kenangan (galeri scrapbook) |
-| `/simulasi` | Dua layar berdampingan di satu browser, untuk demo & testing |
+| `/simulasi` | Dua layar berdampingan di satu browser untuk demo dan testing |
 
-## 🚀 Menjalankan
+## Menjalankan
 
-**Prasyarat:** Node.js **22.5+** (memakai `node:sqlite` bawaan), npm, dan opsional Docker untuk Ollama.
+**Prasyarat:** Node.js **22.5+** untuk modul bawaan `node:sqlite`, npm, dan Docker kalau kamu ingin memakai Ollama.
 
 ```powershell
 npm install
@@ -110,7 +107,7 @@ npm run dev
 
 Buka http://localhost:3000/simulasi untuk mencoba kedua layar sekaligus.
 
-### Opsional: cerita dari LLM lokal
+### Cerita dari LLM lokal (opsional)
 
 ```powershell
 docker compose up -d
@@ -120,13 +117,13 @@ docker compose up -d
 docker exec slonest-ollama ollama pull qwen2.5:3b
 ```
 
-Tanpa Ollama, Slonest tetap memakai cerita cadangan bawaan.
+Tanpa Ollama, Slonest memakai cerita cadangan bawaan.
 
-### Opsional: deteksi benda sungguhan
+### Deteksi benda dengan model asli (opsional)
 
-Taruh model YOLOv8n hasil ekspor ONNX di `public/models/yolov8n.onnx`. Runtime WASM-nya sudah tersedia di `public/ort/`.
+Simpan hasil ekspor ONNX dari YOLOv8n di `public/models/yolov8n.onnx`. Runtime WASM sudah ada di `public/ort/`.
 
-### Opsional: notifikasi push
+### Notifikasi push (opsional)
 
 ```powershell
 npx web-push generate-vapid-keys
@@ -134,7 +131,7 @@ npx web-push generate-vapid-keys
 
 Isi `NEXT_PUBLIC_VAPID_PUBLIC_KEY` dan `VAPID_PRIVATE_KEY` di `.env`.
 
-> 📲 Kamera dan push notification butuh **HTTPS** (atau `localhost`). Untuk mencoba di HP sungguhan, pakai tunnel seperti ngrok atau Cloudflare Tunnel.
+> Browser hanya mengizinkan kamera dan push notification lewat **HTTPS** atau `localhost`. Untuk mencoba di HP, pakai tunnel seperti ngrok atau Cloudflare Tunnel.
 
 ### Produksi
 
@@ -146,9 +143,9 @@ npm run build
 $env:NODE_ENV='production'; node server.mjs
 ```
 
-(`npm start` memakai sintaks env ala Unix, jadi di Windows jalankan perintah di atas.)
+`npm start` menulis variabel lingkungan dengan sintaks Unix. Di Windows, pakai perintah di atas.
 
-## ⚙️ Variabel Lingkungan
+## Variabel Lingkungan
 
 | Nama | Default | Keterangan |
 |---|---|---|
@@ -159,7 +156,7 @@ $env:NODE_ENV='production'; node server.mjs
 | `VAPID_PRIVATE_KEY` | - | Kunci privat Web Push |
 | `VAPID_SUBJECT` | `mailto:hello@slonest.app` | Kontak VAPID |
 
-## 📁 Struktur
+## Struktur
 
 ```
 server.mjs            Server HTTP + Socket.IO (state room, timer fase)
@@ -171,17 +168,15 @@ public/sw.js          Service worker (PWA + push)
 desain.md             Spesifikasi desain UI/UX lengkap
 ```
 
-## 🎨 Desain
+## Desain
 
-Palet krem, hijau sage `#5E9A7A`, dan terakota lembut `#E66E45`. Font **Nunito** untuk anak dan **Plus Jakarta Sans** untuk Ibu. Animasi pelan dengan easing `cubic-bezier(0.22, 1, 0.36, 1)`, tanpa *shake*, *flash*, atau *confetti*. Detail lengkap ada di [`desain.md`](desain.md).
+Palet krem, hijau sage `#5E9A7A`, dan terakota `#E66E45`. Layar anak memakai **Nunito**, layar Ibu memakai **Plus Jakarta Sans**. Animasi berjalan 400–800 ms dengan easing `cubic-bezier(0.22, 1, 0.36, 1)`, tanpa efek *shake*, *flash*, atau *confetti*. Spesifikasi lengkap ada di [`desain.md`](desain.md).
 
-## ⚠️ Batasan yang Perlu Diketahui
+## Batasan
 
-- State room dan langganan push disimpan **di memori**, jadi hilang saat server restart. Hanya Buku Kenangan yang tersimpan di SQLite.
-- Kode room 4 digit tanpa autentikasi. Cukup untuk demo, belum untuk produksi.
+- Server menyimpan state room dan langganan push di memori, jadi keduanya hilang saat server restart. Buku Kenangan tersimpan di SQLite.
+- Kode room 4 digit belum memakai autentikasi. Kode ini cukup untuk demo, tapi belum aman untuk produksi.
 
 <div align="center">
 <img src="public/images/sloth_waving_hero.webp" width="140" alt="" />
-
-Dibuat dengan 💚 untuk keluarga Indonesia.
 </div>
