@@ -267,7 +267,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
     }
     if (view === 'scrapbook') {
         return (<MobileAppShell embedded={embedded} surfaceClassName="bg-surface">
-        <BukuKenanganView memories={combinedMemories} onBack={() => setView('control')} onRefresh={refreshPersistedMemories}/>
+        <BukuKenanganView memories={combinedMemories} onBack={() => setView('control')} onRefresh={refreshPersistedMemories} onDeleteMemory={(id) => { if (roomState.code) { getSocket(socketChannel).emit('memory:delete', { code: roomState.code, id }); } setRoomState((prev) => ({ ...prev, memories: prev.memories.filter((m) => m.id !== id) })); setPersistedMemories((prev) => prev.filter((m) => m.id !== id)); }}/>
       </MobileAppShell>);
     }
     const isDark = roomState.darkModeActive || roomState.phase === 'emergency_dark';
