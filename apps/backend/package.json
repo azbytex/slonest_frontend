@@ -1,0 +1,36 @@
+{
+  "name": "@slonest/backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Slonest backend: REST API + Socket.IO realtime (room 2 layar), PostgreSQL.",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.4.3",
+    "@fastify/helmet": "^13.2.0",
+    "@fastify/sensible": "^6.0.8",
+    "@slonest/contracts": "*",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.8",
+    "fastify-plugin": "^5.1.0",
+    "pg": "^8.23.1",
+    "socket.io": "^4.8.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.11",
+    "pino-pretty": "^13.2.0",
+    "socket.io-client": "^4.8.1",
+    "vitest": "^5.1.2"
+  }
+}
