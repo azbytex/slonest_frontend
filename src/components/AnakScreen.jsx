@@ -57,6 +57,8 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
     const [streamQuestion, setStreamQuestion] = useState('');
     const [isStreaming, setIsStreaming] = useState(false);
     const [savingMemory, setSavingMemory] = useState(false);
+    const [savedMemoryDone, setSavedMemoryDone] = useState(false);
+    const saveLockRef = useRef(false);
     // Fase 4 (Simpan) Persistent SQLite memories
     const [persistedMemories, setPersistedMemories] = useState([]);
     const [roomState, setRoomState] = useState({
@@ -132,6 +134,8 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
                 stopCamera();
             }
             if (next.phase === 'connected' || next.phase === 'pairing') {
+                saveLockRef.current = false;
+                setSavedMemoryDone(false);
                 setCapturedPhoto(null);
                 setActiveObjectName(null);
                 setStreamStoryText('');
@@ -366,6 +370,8 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         getSocket(socketChannel).emit('ketuk:nego', { code: roomState.code });
     };
     const streamStoryForObject = async (objectName, photoUrl) => {
+        saveLockRef.current = false;
+        setSavedMemoryDone(false);
         setCapturedPhoto(photoUrl);
         setActiveObjectName(objectName);
         setFallbackSheetOpen(false);
@@ -481,8 +487,9 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         await streamStoryForObject(chosen, capturedPhoto || '/images/step_03_beralih.png');
     };
     const handleSaveToMemoryBook = async () => {
-        if (savingMemory || !roomState.code || !activeObjectName || !streamStoryText)
+        if (saveLockRef.current || savingMemory || savedMemoryDone || !roomState.code || !activeObjectName || !streamStoryText)
             return;
+        saveLockRef.current = true;
         triggerSoftHaptic(16);
         setSavingMemory(true);
         const payload = {
@@ -520,6 +527,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
             chatQuestion: payload.chatQuestion,
             createdAt: payload.createdAt,
         });
+        setSavedMemoryDone(true);
         setSavingMemory(false);
     };
     const handleBackFromReda = () => {
@@ -541,6 +549,8 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         }
     };
     const handleBackToCamera = () => {
+        saveLockRef.current = false;
+        setSavedMemoryDone(false);
         setCapturedPhoto(null);
         setActiveObjectName(null);
         setStreamStoryText('');
@@ -595,7 +605,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
     }
     if (roomState.phase === 'beralih') {
         return (<MobileAppShell embedded={embedded} surfaceClassName="bg-sky-blue-tint">
-        <AnakBeralihView cameraReady={cameraReady} mirrorCamera={mirrorCamera} cameraUnavailable={cameraUnavailable} localDetectionEnabled={roomState.settings.localDetectionEnabled} capturedPhoto={capturedPhoto} activeObjectName={activeObjectName} streamStoryText={streamStoryText} streamQuestion={streamQuestion} isStreaming={isStreaming} savingMemory={savingMemory} fallbackSheetOpen={fallbackSheetOpen} customObjectName={customObjectName} videoRef={videoRef} fileInputRef={fileInputRef} onBackToReda={handleBackToReda} onBackToCamera={handleBackToCamera} onShutterClick={handleShutterClick} onUploadPhoto={handleUploadPhoto} onOpenFallback={() => setFallbackSheetOpen(true)} onCloseFallback={() => { setFallbackSheetOpen(false); if (!activeObjectName) setCapturedPhoto(null); }} onCustomObjectNameChange={setCustomObjectName} onSelectCategory={handleSelectFallbackCategory} onSaveMemory={handleSaveToMemoryBook}/>
+        <AnakBeralihView cameraReady={cameraReady} mirrorCamera={mirrorCamera} cameraUnavailable={cameraUnavailable} localDetectionEnabled={roomState.settings.localDetectionEnabled} capturedPhoto={capturedPhoto} activeObjectName={activeObjectName} streamStoryText={streamStoryText} streamQuestion={streamQuestion} isStreaming={isStreaming} savingMemory={savingMemory} savedMemoryDone={savedMemoryDone} fallbackSheetOpen={fallbackSheetOpen} customObjectName={customObjectName} videoRef={videoRef} fileInputRef={fileInputRef} onBackToReda={handleBackToReda} onBackToCamera={handleBackToCamera} onShutterClick={handleShutterClick} onUploadPhoto={handleUploadPhoto} onOpenFallback={() => setFallbackSheetOpen(true)} onCloseFallback={() => { setFallbackSheetOpen(false); if (!activeObjectName) setCapturedPhoto(null); }} onCustomObjectNameChange={setCustomObjectName} onSelectCategory={handleSelectFallbackCategory} onSaveMemory={handleSaveToMemoryBook}/>
       </MobileAppShell>);
     }
     return (<MobileAppShell embedded={embedded} surfaceClassName="bg-surface">
