@@ -1,32 +1,6 @@
 'use client';
 import { useState } from 'react';
 import { triggerSoftHaptic } from '@/lib/haptics';
-const STARTER_MEMORIES = [
-    {
-        id: 'starter-bantal',
-        objectName: 'Bantal Kuning',
-        photoDataUrl: '/images/step_04_simpan.png',
-        storyText: 'Si kungkang menemukan Bantal Kuning empuk di kamar! Benda hangat ini selalu menjaga mimpi indah setelah layar beristirahat. Yuk letakkan HP dan ceritakan ke Ibu!',
-        chatQuestion: '"Bu, waktu Ibu kecil dulu, benda favorit Ibu di kamar apa?"',
-        createdAt: new Date().toISOString(),
-    },
-    {
-        id: 'starter-gelas',
-        objectName: 'Gelas Biru',
-        photoDataUrl: '/images/step_03_beralih.png',
-        storyText: 'Di meja makan ada Gelas Biru yang menemani waktu jeda sore. Setelah minum air putih bersama, mata terasa jauh lebih segar daripada terus menatap layar.',
-        chatQuestion: 'Minuman apa yang paling seru diminum bareng Ibu sore ini?',
-        createdAt: new Date(Date.now() - 86400000).toISOString(),
-    },
-    {
-        id: 'starter-boneka',
-        objectName: 'Boneka Beruang',
-        photoDataUrl: '/images/step_02_reda.png',
-        storyText: 'Boneka Beruang lembut duduk menunggu di sudut sofa. Si kungkang mengajaknya bermain tebak suara hewan sambil beristirahat dari layar.',
-        chatQuestion: 'Kalau boneka ini bisa bicara malam ini, cerita apa yang ingin ia dengar?',
-        createdAt: new Date(Date.now() - 172800000).toISOString(),
-    },
-];
 function formatRelativeDate(iso) {
     try {
         const diffDays = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
@@ -44,7 +18,7 @@ function formatRelativeDate(iso) {
 }
 export function ScrapbookGallery({ memories, redaDurationMin = 2, eyebrow = 'Fase Simpan', title = 'Hebat, layar selesai tenang!', subtitle = 'Kenangan hari ini tersimpan rapi di perangkat.', primaryActionLabel = 'Tutup Layar & Main Nyata', onPrimaryAction, onClose, }) {
     const [selected, setSelected] = useState(null);
-    const items = memories.length > 0 ? memories : STARTER_MEMORIES;
+    const items = Array.isArray(memories) ? memories : [];
     const featured = items[0];
     const recent = items.slice(1, 5);
     return (<div className="relative flex-1 bg-surface text-on-surface flex flex-col justify-between px-gutter-lg py-8 gap-gutter-md overflow-hidden animate-screen-enter">
@@ -72,7 +46,10 @@ export function ScrapbookGallery({ memories, redaDurationMin = 2, eyebrow = 'Fas
         </div>
 
         {/* Featured Today's Memory Card */}
-        {featured ? (<button type="button" onClick={() => {
+        {!featured ? (<div className="w-full rounded-xl bg-surface-soft p-gutter-lg flex flex-col items-center gap-gutter-sm">
+            <img src="/images/step_04_simpan.png" alt="Buku kenangan keluarga" className="w-36 h-auto object-contain rounded-md"/>
+            <span className="font-headline text-headline-sm text-on-surface">Belum ada cerita tersimpan</span>
+          </div>) : (<button type="button" onClick={() => {
                 triggerSoftHaptic();
                 setSelected(featured);
             }} className="w-full rounded-xl bg-surface-soft p-gutter-lg flex flex-col items-center gap-gutter-sm hover:bg-surface-soft/80 active:scale-[0.99] transition-all shrink-0">
@@ -85,7 +62,7 @@ export function ScrapbookGallery({ memories, redaDurationMin = 2, eyebrow = 'Fas
                 {formatRelativeDate(featured.createdAt)} • {redaDurationMin} Menit Tenang
               </span>
             </div>
-          </button>) : null}
+          </button>)}
 
         {/* Recent Saved Memories */}
         {recent.length > 0 ? (<section aria-label="Kenangan sebelumnya" className="w-full flex flex-col gap-gutter-sm">

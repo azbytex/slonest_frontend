@@ -3,27 +3,6 @@
 import { useState } from 'react';
 import { triggerSoftHaptic } from '@/lib/haptics';
 
-const STARTER_MEMORIES = [
-  {
-    id: 'starter-1',
-    objectName: 'Daun Mangga Teras',
-    photoDataUrl: '/images/step_02_reda.png',
-    storyText:
-      'Si kungkang menemukan daun hijau segar di dekat pintu teras. Setelah mengamati garis daunnya yang tenang, mata terasa jauh lebih sejuk daripada melihat layar.',
-    chatQuestion: 'Daun apa di halaman rumah yang bentuknya paling unik menurutmu?',
-    createdAt: new Date(Date.now() - 86400000).toISOString(),
-  },
-  {
-    id: 'starter-2',
-    objectName: 'Cangkir Hangat',
-    photoDataUrl: '/images/step_04_simpan.png',
-    storyText:
-      'Di meja keluarga ada cangkir hangat yang menemani waktu jeda sore. Ibu dan si kecil duduk berdampingan sambil bertukar cerita ringan sebelum makan malam.',
-    chatQuestion: 'Minuman apa yang paling enak diminum sambil ngobrol sore ini?',
-    createdAt: new Date(Date.now() - 172800000).toISOString(),
-  },
-];
-
 function formatShortDate(iso) {
   try {
     return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(
@@ -34,20 +13,36 @@ function formatShortDate(iso) {
   }
 }
 
-export function BukuKenanganView({ memories, onBack, onRefresh, onDeleteMemory }) {
+export function BukuKenanganView({ memories, onBack, onRefresh, onDeleteMemory, onClearAll }) {
   const [selected, setSelected] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  const items = memories.length > 0 ? memories : STARTER_MEMORIES;
-  const isStarterOnly = memories.length === 0;
+  const items = Array.isArray(memories) ? memories : [];
 
   const handleDelete = async (id) => {
-    if (isStarterOnly || id.startsWith('starter-')) return;
     triggerSoftHaptic(14);
     setDeleting(true);
     try {
-      await fetch(`/api/memories?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      await fetch(`/api/memories?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        cache: 'no-store',
+      });
       onDeleteMemory?.(id);
+      setSelected(null);
+      await onRefresh?.();
+    } catch {
+      // ignore offline error
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const handleClearAll = async () => {
+    triggerSoftHaptic(16);
+    setDeleting(true);
+    try {
+      await fetch('/api/memories?all=1', { method: 'DELETE', cache: 'no-store' });
+      onClearAll?.();
       setSelected(null);
       await onRefresh?.();
     } catch {
@@ -60,71 +55,100 @@ export function BukuKenanganView({ memories, onBack, onRefresh, onDeleteMemory }
   return (
     <div className="relative flex-1 flex flex-col overflow-hidden bg-surface text-on-surface animate-screen-enter">
       {/* Top Bar: Back chevron '<' on left + Buku Kenangan title */}
-      <header className="px-gutter-lg pt-7 pb-3 flex items-center gap-2.5 shrink-0">
-        {onBack ? (
-          <button
-            type="button"
-            onClick={() => {
-              triggerSoftHaptic();
-              onBack();
-            }}
-            aria-label="Kembali ke Mode Ibu"
-            className="w-10 h-10 -ml-2 rounded-full inline-flex items-center justify-center text-on-surface hover:bg-surface-soft transition-colors duration-state-change shrink-0"
-          >
-            <span className="material-symbols-outlined text-headline-sm" aria-hidden="true">
-              chevron_left
-            </span>
-          </button>
-        ) : null}
-
-        <div className="min-w-0">
-          <h1 className="font-headline text-headline-sm text-on-surface leading-tight truncate">
-            Buku Kenangan
-          </h1>
-          <p className="font-body text-label-sm text-on-surface-muted tabular-nums truncate">
-            Tersimpan lokal untuk Ibu &amp; Anak ({items.length} cerita)
-          </p>
-        </div>
-      </header>
-
-      {/* 2-Column Polaroid Scrapbook Grid */}
-      <main className="flex-1 overflow-y-auto px-gutter-lg pb-6">
-        <div className="grid grid-cols-2 gap-3.5 pt-1">
-          {items.map((item) => (
+      <header className="px-gutter-lg pt-7 pb-3 flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {onBack ? (
             <button
-              key={item.id}
               type="button"
               onClick={() => {
                 triggerSoftHaptic();
-                setSelected(item);
+                onBack();
               }}
-              className="text-left rounded-2xl bg-surface p-2.5 border border-on-surface/10 shadow-sm flex flex-col gap-2 hover:bg-surface-soft/40 active:scale-[0.98] transition-all"
+              aria-label="Kembali ke Mode Ibu"
+              className="w-10 h-10 -ml-2 rounded-full inline-flex items-center justify-center text-on-surface hover:bg-surface-soft transition-colors duration-state-change shrink-0"
             >
-              <div className="w-full aspect-square rounded-xl overflow-hidden bg-sky-blue-tint/50 flex items-center justify-center">
-                <img
-                  src={item.photoDataUrl || '/images/step_04_simpan.png'}
-                  alt={item.objectName}
-                  className={
-                    item.photoDataUrl?.startsWith('data:')
-                      ? 'w-full h-full object-cover'
-                      : 'w-full h-full object-contain p-2'
-                  }
-                />
-              </div>
-              <div className="px-0.5 pb-1 flex flex-col gap-0.5">
-                <span className="font-headline text-[17px] font-bold text-on-surface truncate">
-                  {item.objectName}
-                </span>
-                <span className="font-body text-[11px] font-semibold text-sky-blue tabular-nums">
-                  {formatShortDate(item.createdAt)}
-                </span>
-                <p className="font-body text-[12px] text-on-surface-muted line-clamp-2 leading-snug pt-0.5">
-                  {item.storyText}
-                </p>
-              </div>
+              <span className="material-symbols-outlined text-headline-sm" aria-hidden="true">
+                chevron_left
+              </span>
             </button>
-          ))}
+          ) : null}
+
+          <div className="min-w-0">
+            <h1 className="font-headline text-headline-sm text-on-surface leading-tight truncate">
+              Buku Kenangan
+            </h1>
+            <p className="font-body text-label-sm text-on-surface-muted tabular-nums truncate">
+              Tersimpan lokal untuk Ibu &amp; Anak ({items.length} cerita)
+            </p>
+          </div>
         </div>
+
+        {items.length > 0 ? (
+          <button
+            type="button"
+            disabled={deleting}
+            onClick={handleClearAll}
+            className="rounded-full px-3 py-1.5 font-body text-label-sm text-warm-coral hover:bg-warm-coral-tint transition-colors shrink-0 disabled:opacity-50"
+          >
+            Hapus Semua
+          </button>
+        ) : null}
+      </header>
+
+      {/* 2-Column Polaroid Scrapbook Grid or Clean Empty State */}
+      <main className="flex-1 overflow-y-auto px-gutter-lg pb-6">
+        {items.length === 0 ? (
+          <div className="h-full flex flex-col items-center justify-center text-center gap-3 py-12">
+            <div className="w-16 h-16 rounded-full bg-surface-soft flex items-center justify-center text-on-surface-muted">
+              <span className="material-symbols-outlined text-3xl" aria-hidden="true">
+                menu_book
+              </span>
+            </div>
+            <p className="font-headline text-label-lg text-on-surface">
+              Belum ada kenangan tersimpan
+            </p>
+            <p className="font-body text-label-sm text-on-surface-muted max-w-xs">
+              Setelah si kecil memotret benda nyata dan menyimpan cerita, kenangan akan tampil rapi di sini.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-3.5 pt-1">
+            {items.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  triggerSoftHaptic();
+                  setSelected(item);
+                }}
+                className="text-left rounded-2xl bg-surface p-2.5 border border-on-surface/10 shadow-sm flex flex-col gap-2 hover:bg-surface-soft/40 active:scale-[0.98] transition-all"
+              >
+                <div className="w-full aspect-square rounded-xl overflow-hidden bg-sky-blue-tint/50 flex items-center justify-center">
+                  <img
+                    src={item.photoDataUrl || '/images/step_04_simpan.png'}
+                    alt={item.objectName}
+                    className={
+                      item.photoDataUrl?.startsWith('data:')
+                        ? 'w-full h-full object-cover'
+                        : 'w-full h-full object-contain p-2'
+                    }
+                  />
+                </div>
+                <div className="px-0.5 pb-1 flex flex-col gap-0.5">
+                  <span className="font-headline text-[17px] font-bold text-on-surface truncate">
+                    {item.objectName}
+                  </span>
+                  <span className="font-body text-[11px] font-semibold text-sky-blue tabular-nums">
+                    {formatShortDate(item.createdAt)}
+                  </span>
+                  <p className="font-body text-[12px] text-on-surface-muted line-clamp-2 leading-snug pt-0.5">
+                    {item.storyText}
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
       </main>
 
       {/* Story Detail Bottom Sheet */}
@@ -160,19 +184,17 @@ export function BukuKenanganView({ memories, onBack, onRefresh, onDeleteMemory }
                 </p>
               </div>
 
-              {!isStarterOnly && !selected.id.startsWith('starter-') ? (
-                <button
-                  type="button"
-                  disabled={deleting}
-                  onClick={() => handleDelete(selected.id)}
-                  aria-label="Hapus kenangan"
-                  className="w-9 h-9 rounded-full inline-flex items-center justify-center text-warm-coral hover:bg-warm-coral-tint transition-colors shrink-0"
-                >
-                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                    delete
-                  </span>
-                </button>
-              ) : null}
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => handleDelete(selected.id)}
+                aria-label="Hapus kenangan"
+                className="w-9 h-9 rounded-full inline-flex items-center justify-center text-warm-coral hover:bg-warm-coral-tint transition-colors shrink-0"
+              >
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  delete
+                </span>
+              </button>
             </div>
 
             <p className="font-body text-body-md text-on-surface">{selected.storyText}</p>
@@ -195,4 +217,3 @@ export function BukuKenanganView({ memories, onBack, onRefresh, onDeleteMemory }
     </div>
   );
 }
-
