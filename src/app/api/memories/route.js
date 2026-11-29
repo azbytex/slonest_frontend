@@ -1,13 +1,19 @@
 import { NextResponse } from 'next/server';
-import { deleteSavedMemory, insertSavedMemory, listSavedMemories } from '@/lib/db';
+import { clearAllSavedMemories, deleteSavedMemory, insertSavedMemory, listSavedMemories } from '@/lib/db';
 export const dynamic = 'force-dynamic';
 export async function GET() {
     try {
         const memories = listSavedMemories();
-        return NextResponse.json({ ok: true, memories });
+        return NextResponse.json(
+            { ok: true, memories },
+            { headers: { 'Cache-Control': 'no-store, max-age=0' } }
+        );
     }
     catch {
-        return NextResponse.json({ ok: true, memories: [] });
+        return NextResponse.json(
+            { ok: true, memories: [] },
+            { headers: { 'Cache-Control': 'no-store, max-age=0' } }
+        );
     }
 }
 export async function POST(req) {
@@ -36,12 +42,18 @@ export async function POST(req) {
 }
 export async function DELETE(req) {
     try {
+        const all = req.nextUrl.searchParams.get('all');
         const id = req.nextUrl.searchParams.get('id');
-        if (id) {
+        if (all === '1' || all === 'true') {
+            clearAllSavedMemories();
+        } else if (id) {
             deleteSavedMemory(id);
         }
         const memories = listSavedMemories();
-        return NextResponse.json({ ok: true, memories });
+        return NextResponse.json(
+            { ok: true, memories },
+            { headers: { 'Cache-Control': 'no-store, max-age=0' } }
+        );
     }
     catch {
         return NextResponse.json({ ok: false, memories: [] }, { status: 500 });

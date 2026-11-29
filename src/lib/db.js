@@ -57,3 +57,7 @@ export function deleteSavedMemory(id) {
     const db = getDb();
     db.prepare('DELETE FROM memories WHERE id = ?').run(id);
 }
+export function clearAllSavedMemories() {
+    const db = getDb();
+    db.exec('DELETE FROM memories;');
+}
