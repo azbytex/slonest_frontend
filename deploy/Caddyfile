@@ -1,0 +1,22 @@
+# Caddy: HTTPS otomatis (Let's Encrypt) + reverse proxy ke aplikasi Slonest.
+# WebSocket (Socket.IO) diteruskan otomatis, X-Forwarded-For diisi otomatis.
+# Sertifikat Let's Encrypt terbit otomatis tanpa perlu email.
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# Batas ukuran request (foto kenangan maks. ~3 MB)
+	request_body {
+		max_size 5MB
+	}
+
+	reverse_proxy app:3000
+}

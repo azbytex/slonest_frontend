@@ -153,6 +153,7 @@ This repository is a monorepo (npm workspaces + Turborepo):
 | [`packages/contracts`](packages/contracts) | Shared Socket.IO event contracts |
 
 See [docs/monorepo.md](docs/monorepo.md) for the full workspace guide.
+To deploy on your own server (Docker + HTTPS), see [docs/deploy.md](docs/deploy.md).
 
 ## Getting Started
 

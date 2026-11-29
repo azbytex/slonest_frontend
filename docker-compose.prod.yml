@@ -1,0 +1,112 @@
+# Slonest — production di satu server (disk 100 GB, RAM 8 GB, tanpa GPU).
+# Panduan lengkap: docs/deploy.md
+#
+#   cp deploy/.env.production.example deploy/.env.production   # lalu isi
+#   docker compose -f docker-compose.prod.yml --env-file deploy/.env.production up -d --build
+#
+# Yang terbuka ke internet hanya Caddy (port 80/443, HTTPS otomatis).
+# PostgreSQL dan Ollama hanya bisa diakses dari dalam jaringan Docker.
+
+name: slonest
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Isi DOMAIN di deploy/.env.production}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_started
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  app:
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${NEXT_PUBLIC_VAPID_PUBLIC_KEY:-}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://slonest:${POSTGRES_PASSWORD:?Isi POSTGRES_PASSWORD di deploy/.env.production}@postgres:5432/slonest
+      PGSSLMODE: disable
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+      NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${NEXT_PUBLIC_VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:hello@slonest.app}
+      TRUST_PROXY: "1"
+      JOIN_FAIL_LIMIT: ${JOIN_FAIL_LIMIT:-300}
+      ROOM_IDLE_MINUTES: ${ROOM_IDLE_MINUTES:-60}
+    expose:
+      - "3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Satu proses saja: data room disimpan di memori proses ini
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+    stop_grace_period: 15s
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: slonest
+      POSTGRES_USER: slonest
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Isi POSTGRES_PASSWORD di deploy/.env.production}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U slonest -d slonest"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: "-1"
+      OLLAMA_NUM_PARALLEL: "2"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+    volumes:
+      - ollama_data:/root/.ollama
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+
+  # Sekali jalan: unduh model cerita ke volume Ollama, lalu berhenti
+  ollama-pull:
+    image: ollama/ollama:latest
+    restart: "no"
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c", "sleep 5 && ollama pull ${OLLAMA_MODEL:-qwen2.5:3b}"]
+    depends_on:
+      ollama:
+        condition: service_started
+
+volumes:
+  caddy_data:
+  caddy_config:
+  postgres_data:
+  ollama_data:
