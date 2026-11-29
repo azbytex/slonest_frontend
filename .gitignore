@@ -21,6 +21,9 @@ data
 .env.production
 deploy/.env.production
 
+# Backup database di server (~/app/slonest/backups)
+/backups/
+
 # Python (apps/ai)
 .venv
 __pycache__
