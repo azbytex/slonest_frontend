@@ -1,0 +1,220 @@
+.material-symbols-outlined,
+.material-symbols-rounded,
+.material-symbols-sharp,
+.material-icons {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Smooth single-open FAQ accordion */
+.faq-chevron {
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.faq-item[data-open='true'] .faq-chevron {
+  transform: rotate(180deg);
+}
+
+.faq-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 260ms ease;
+}
+
+.faq-item[data-open='true'] .faq-panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.faq-panel-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+@keyframes sloth-sway {
+  0%, 100% {
+    transform: translateY(0px) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(3deg);
+  }
+}
+
+@keyframes sloth-peek {
+  0%, 100% {
+    transform: translateY(5px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.animate-sloth-sway {
+  animation: sloth-sway 2.6s ease-in-out infinite;
+  transform-origin: bottom center;
+  will-change: transform;
+}
+
+.animate-sloth-peek {
+  animation: sloth-peek 2.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes sloth-hang-swing {
+  0%, 100% {
+    transform: translateY(0px) rotate(-5deg);
+  }
+  50% {
+    transform: translateY(5px) rotate(5deg);
+  }
+}
+
+.animate-sloth-hang {
+  animation: sloth-hang-swing 2.6s ease-in-out infinite;
+  transform-origin: top center;
+  will-change: transform;
+}
+
+@keyframes sloth-blink-overlay {
+  0%, 52%, 62%, 70%, 78%, 100% {
+    opacity: 1;
+  }
+  54%, 60% {
+    opacity: 0;
+  }
+  72%, 76% {
+    opacity: 0;
+  }
+}
+
+.animate-sloth-blink-overlay {
+  animation: sloth-blink-overlay 2.6s steps(1, end) infinite;
+  will-change: opacity;
+}
+
+@keyframes sloth-arm-wave {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-18deg);
+  }
+}
+
+@keyframes sloth-head-bob {
+  0%, 100% {
+    transform: translateY(0px) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(2.5deg);
+  }
+}
+
+@keyframes sloth-blink {
+  0%, 44%, 48%, 92%, 96%, 100% {
+    transform: scaleY(1);
+  }
+  46%, 94% {
+    transform: scaleY(0.12);
+  }
+}
+
+.sloth-arm-wave {
+  animation: sloth-arm-wave 2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 15% 65%;
+}
+
+.sloth-head-bob {
+  animation: sloth-head-bob 3.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 85%;
+}
+
+.sloth-blink {
+  animation: sloth-blink 4.5s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes sloth-bento-breathe {
+  0%, 100% {
+    transform: scale(1) translateY(0px);
+  }
+  50% {
+    transform: scale(1.035, 1.05) translateY(-2px);
+  }
+}
+
+.animate-bento-breathe {
+  animation: sloth-bento-breathe 3.6s ease-in-out infinite;
+  transform-origin: bottom center;
+  will-change: transform;
+}
+
+@keyframes sloth-bento-peek {
+  0%, 100% {
+    transform: translateY(0px) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(2deg);
+  }
+}
+
+.animate-bento-peek {
+  animation: sloth-bento-peek 3.2s ease-in-out infinite;
+  transform-origin: bottom center;
+  will-change: transform;
+}
+
+@media (max-width: 767px) {
+  @keyframes sloth-sway {
+    0%, 100% {
+      transform: translateY(0px) rotate(-3deg);
+    }
+    50% {
+      transform: translateY(-8px) rotate(3deg);
+    }
+  }
+  @keyframes sloth-peek {
+    0%, 100% {
+      transform: translateY(4px);
+    }
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faq-chevron,
+  .faq-panel {
+    transition: none;
+  }
+
+  .animate-sloth-sway,
+  .animate-sloth-peek,
+  .animate-sloth-hang,
+  .animate-sloth-blink-overlay,
+  .animate-bento-breathe,
+  .animate-bento-peek,
+  .sloth-arm-wave,
+  .sloth-head-bob,
+  .sloth-blink {
+    animation: none;
+  }
+}
