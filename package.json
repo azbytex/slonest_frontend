@@ -1,30 +1,35 @@
 {
-  "name": "slonest-pwa",
+  "name": "slonest",
   "version": "1.0.0",
   "private": true,
-  "scripts": {
-    "dev": "node server.mjs",
-    "build": "next build",
-    "start": "NODE_ENV=production node server.mjs"
+  "description": "Slonest monorepo: frontend (Next.js PWA), backend (Fastify + Socket.IO), dan AI service (FastAPI + Ollama).",
+  "packageManager": "npm@10.9.4",
+  "engines": {
+    "node": ">=22.12.0"
   },
-  "dependencies": {
-    "next": "^15.1.6",
-    "onnxruntime-web": "^1.31.1",
-    "pg": "^8.23.1",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "socket.io": "^4.8.1",
-    "socket.io-client": "^4.8.1",
-    "web-push": "^3.6.7"
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:frontend": "turbo run dev --filter=slonest-pwa",
+    "dev:backend": "turbo run dev --filter=@slonest/backend",
+    "dev:ai": "turbo run dev --filter=@slonest/ai",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write \"apps/backend/**/*.{js,json,md}\" \"packages/**/*.{js,json,md}\" \"*.{json,md}\"",
+    "format:check": "prettier --check \"apps/backend/**/*.{js,json,md}\" \"packages/**/*.{js,json,md}\" \"*.{json,md}\"",
+    "infra:up": "docker compose up -d postgres ollama",
+    "infra:down": "docker compose down"
   },
   "devDependencies": {
-    "@types/node": "^22.10.2",
-    "@types/react": "^19.0.10",
-    "@types/react-dom": "^19.0.4",
-    "@types/web-push": "^3.6.4",
-    "autoprefixer": "^10.4.20",
-    "postcss": "^8.4.49",
-    "tailwindcss": "^3.4.17",
-    "typescript": "^5.7.2"
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "turbo": "^2.11.13"
   }
 }

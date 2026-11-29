@@ -1,16 +1,37 @@
+# Dependencies
 node_modules
+
+# Build output
 .next
 .next-dev
 out
+dist
+coverage
+.turbo
+*.tsbuildinfo
+next-env.d.ts
+
+# Runtime data
 data
+
+# Env (commit hanya .env.example)
 .env
 .env.local
 .env.*.local
+
+# Python (apps/ai)
+.venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+.mypy_cache
+
+# Model weights (diekspor lokal, bukan di-commit)
+*.pt
+
+# Misc
 *.log
 *.zip
 .DS_Store
-next-env.d.ts
-tsconfig.tsbuildinfo
-slonest_landingpage/assets/screen.webp
-
-
+apps/frontend/slonest_landingpage/assets/screen.webp
