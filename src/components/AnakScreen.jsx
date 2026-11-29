@@ -481,7 +481,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         await streamStoryForObject(chosen, capturedPhoto || '/images/step_03_beralih.png');
     };
     const handleSaveToMemoryBook = async () => {
-        if (!roomState.code || !activeObjectName || !streamStoryText)
+        if (savingMemory || !roomState.code || !activeObjectName || !streamStoryText)
             return;
         triggerSoftHaptic(16);
         setSavingMemory(true);
@@ -512,11 +512,13 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
             // Proceed smoothly even if offline
         }
         getSocket(socketChannel).emit('story:synced', {
+            id: payload.id,
             code: roomState.code,
             objectName: payload.objectName,
             photoDataUrl: payload.photoDataUrl,
             storyText: payload.storyText,
             chatQuestion: payload.chatQuestion,
+            createdAt: payload.createdAt,
         });
         setSavingMemory(false);
     };
