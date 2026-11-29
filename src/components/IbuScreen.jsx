@@ -44,6 +44,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
     });
     const [copied, setCopied] = useState(false);
     const [persistedMemories, setPersistedMemories] = useState([]);
+    const [memoriesLoadedFromApi, setMemoriesLoadedFromApi] = useState(false);
     const refreshPersistedMemories = useCallback(async () => {
         try {
             const res = await fetch('/api/memories');
@@ -52,6 +53,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
             const data = (await res.json());
             if (Array.isArray(data.memories)) {
                 setPersistedMemories(data.memories);
+                setMemoriesLoadedFromApi(true);
             }
         }
         catch {
@@ -69,7 +71,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
                 activeCodeRef.current = next.code;
                 window.sessionStorage.setItem(storageKey, next.code);
             }
-            if (next.phase === 'simpan') {
+            if (next.phase === 'simpan' || next.lastEvent === 'memory:delete' || next.lastEvent === 'story:synced') {
                 refreshPersistedMemories();
             }
             if (next.anakConnected && (next.lastEvent === 'room:join' || !autoEnteredControlRef.current)) {
@@ -245,16 +247,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
             setView('pairing');
         }
     };
-    const combinedMemories = (() => {
-        const map = new Map();
-        for (const m of roomState.memories)
-            map.set(m.id, m);
-        for (const m of persistedMemories) {
-            if (!map.has(m.id))
-                map.set(m.id, m);
-        }
-        return Array.from(map.values()).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    })();
+    const combinedMemories = memoriesLoadedFromApi ? persistedMemories : roomState.memories;
     if (view === 'pairing') {
         return (<MobileAppShell embedded={embedded} surfaceClassName="bg-surface">
         <IbuPairingView code={roomState.code} anakConnected={roomState.anakConnected} copied={copied} embedded={embedded} onCopyCode={handleCopyCode} onRegenerateCode={handleRegenerateCode} onEnterControl={() => setView('control')}/>
