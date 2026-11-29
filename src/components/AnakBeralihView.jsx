@@ -1,7 +1,7 @@
 'use client';
 import { triggerSoftHaptic } from '@/lib/haptics';
 const FALLBACK_CHIPS = ['Boneka', 'Buku', 'Tanaman', 'Benda Lucu'];
-export function AnakBeralihView({ cameraReady, mirrorCamera, cameraUnavailable, localDetectionEnabled, capturedPhoto, activeObjectName, streamStoryText, streamQuestion, isStreaming, savingMemory, fallbackSheetOpen, customObjectName, videoRef, fileInputRef, onBackToReda, onBackToCamera, onShutterClick, onUploadPhoto, onOpenFallback, onCloseFallback, onCustomObjectNameChange, onSelectCategory, onSaveMemory, }) {
+export function AnakBeralihView({ cameraReady, mirrorCamera, cameraUnavailable, localDetectionEnabled, capturedPhoto, activeObjectName, streamStoryText, streamQuestion, isStreaming, savingMemory, savedMemoryDone, fallbackSheetOpen, customObjectName, videoRef, fileInputRef, onBackToReda, onBackToCamera, onShutterClick, onUploadPhoto, onOpenFallback, onCloseFallback, onCustomObjectNameChange, onSelectCategory, onSaveMemory, }) {
     if (activeObjectName) {
         return (<div className="relative flex-1 bg-sky-blue-tint text-on-sky-blue-tint flex flex-col justify-between px-gutter-lg py-8 gap-gutter-md overflow-hidden animate-screen-enter">
         <header className="flex items-center justify-between min-h-[40px] shrink-0">
@@ -41,8 +41,8 @@ export function AnakBeralihView({ cameraReady, mirrorCamera, cameraUnavailable, 
         </main>
 
         <footer className="w-full pb-1 shrink-0">
-          <button type="button" disabled={isStreaming || savingMemory || !streamStoryText} onClick={onSaveMemory} className="w-full block rounded-full bg-sage-green text-white py-4 px-gutter-lg font-headline text-label-lg text-center transition-transform duration-state-change hover:scale-[1.01] active:scale-[0.98] disabled:opacity-55">
-            {savingMemory ? 'Menyimpan Kenangan...' : 'Simpan ke Buku Kenangan'}
+          <button type="button" disabled={isStreaming || savingMemory || savedMemoryDone || !streamStoryText} onClick={onSaveMemory} className="w-full block rounded-full bg-sage-green text-white py-4 px-gutter-lg font-headline text-label-lg text-center transition-transform duration-state-change hover:scale-[1.01] active:scale-[0.98] disabled:opacity-55">
+            {savedMemoryDone ? 'Tersimpan di Buku Kenangan' : savingMemory ? 'Menyimpan Kenangan...' : 'Simpan ke Buku Kenangan'}
           </button>
         </footer>
 
