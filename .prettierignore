@@ -1,0 +1,4 @@
+**/drizzle/meta/**
+**/node_modules/**
+apps/frontend/**
+apps/ai/**
