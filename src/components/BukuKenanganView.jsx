@@ -19,37 +19,25 @@ export function BukuKenanganView({ memories, onBack, onRefresh, onDeleteMemory, 
 
   const items = Array.isArray(memories) ? memories : [];
 
-  const handleDelete = async (id) => {
+  const handleDelete = (id) => {
     triggerSoftHaptic(14);
-    setDeleting(true);
-    try {
-      await fetch(`/api/memories?id=${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-        cache: 'no-store',
-      });
-      onDeleteMemory?.(id);
-      setSelected(null);
-      await onRefresh?.();
-    } catch {
+    setSelected(null);
+    onDeleteMemory?.(id);
+    fetch(`/api/memories?id=${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      cache: 'no-store',
+    }).catch(() => {
       // ignore offline error
-    } finally {
-      setDeleting(false);
-    }
+    });
   };
 
-  const handleClearAll = async () => {
+  const handleClearAll = () => {
     triggerSoftHaptic(16);
-    setDeleting(true);
-    try {
-      await fetch('/api/memories?all=1', { method: 'DELETE', cache: 'no-store' });
-      onClearAll?.();
-      setSelected(null);
-      await onRefresh?.();
-    } catch {
+    setSelected(null);
+    onClearAll?.();
+    fetch('/api/memories?all=1', { method: 'DELETE', cache: 'no-store' }).catch(() => {
       // ignore offline error
-    } finally {
-      setDeleting(false);
-    }
+    });
   };
 
   return (
