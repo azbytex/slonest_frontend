@@ -16,13 +16,13 @@ export function AnakBeralihView({ cameraReady, mirrorCamera, cameraUnavailable, 
         <main className="flex-1 flex flex-col items-center justify-center gap-gutter-md py-1 overflow-y-auto">
           <div className="flex flex-col items-center text-center gap-gutter-xs shrink-0">
             <span className="font-body text-label-sm text-on-sky-blue-tint">Cerita Tersinkron</span>
-            <h1 className="font-headline text-headline-lg-mobile text-on-surface">
+            <h1 className="font-headline text-headline-lg-mobile font-bold text-on-surface">
               {activeObjectName}
             </h1>
           </div>
 
           <div className="w-full rounded-xl bg-surface p-gutter-lg flex flex-col gap-gutter-md shadow-sm">
-            <img src={capturedPhoto || '/images/transisi_sloth_leaf.png'} alt={`Foto ${activeObjectName}`} className={`mx-auto object-contain rounded-md ${capturedPhoto?.startsWith('data:') ? 'w-28 h-28 object-cover' : 'w-28 h-auto'}`}/>
+            {capturedPhoto?.startsWith('data:') ? (<div className="w-full h-44 rounded-lg overflow-hidden bg-surface-soft"><img src={capturedPhoto} alt={`Foto ${activeObjectName}`} className="w-full h-full object-cover"/></div>) : (<img src={capturedPhoto || '/images/transisi_sloth_leaf.png'} alt={`Foto ${activeObjectName}`} className="mx-auto w-28 h-auto object-contain rounded-md"/>)}
 
             <p className="font-body text-body-md text-on-surface text-center">
               {streamStoryText}
