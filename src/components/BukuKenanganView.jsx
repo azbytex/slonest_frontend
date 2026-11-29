@@ -99,15 +99,19 @@ export function BukuKenanganView({ memories, onBack, onRefresh }) {
               }}
               className="text-left rounded-2xl bg-surface p-2.5 border border-on-surface/10 shadow-sm flex flex-col gap-2 hover:bg-surface-soft/40 active:scale-[0.98] transition-all"
             >
-              <div className="w-full aspect-square rounded-xl overflow-hidden bg-sky-blue-tint/50">
+              <div className="w-full aspect-square rounded-xl overflow-hidden bg-sky-blue-tint/50 flex items-center justify-center">
                 <img
                   src={item.photoDataUrl || '/images/step_04_simpan.png'}
                   alt={item.objectName}
-                  className="w-full h-full object-cover"
+                  className={
+                    item.photoDataUrl?.startsWith('data:')
+                      ? 'w-full h-full object-cover'
+                      : 'w-full h-full object-contain p-2'
+                  }
                 />
               </div>
               <div className="px-0.5 pb-1 flex flex-col gap-0.5">
-                <span className="font-headline text-label-lg text-on-surface truncate">
+                <span className="font-headline text-[17px] font-bold text-on-surface truncate">
                   {item.objectName}
                 </span>
                 <span className="font-body text-[11px] font-semibold text-sky-blue tabular-nums">
@@ -133,23 +137,26 @@ export function BukuKenanganView({ memories, onBack, onRefresh }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-10 h-1 rounded-full bg-on-surface/15 mx-auto shrink-0" aria-hidden="true" />
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-16 h-16 rounded-md bg-surface-soft p-1 border border-on-surface/10 shrink-0 overflow-hidden flex items-center justify-center">
-                  <img
-                    src={selected.photoDataUrl || '/images/step_04_simpan.png'}
-                    alt={selected.objectName}
-                    className="w-full h-full rounded-sm object-cover"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <span className="inline-flex rounded-full bg-mint-meadow-tint text-on-mint-meadow-tint px-3 py-0.5 font-body text-label-sm truncate max-w-full">
-                    {selected.objectName}
-                  </span>
-                  <p className="font-body text-label-sm text-on-surface-muted mt-1">
-                    {formatShortDate(selected.createdAt)}
-                  </p>
-                </div>
+            <div className="w-full h-48 rounded-lg overflow-hidden bg-surface-soft border border-on-surface/10 flex items-center justify-center shrink-0">
+              <img
+                src={selected.photoDataUrl || '/images/step_04_simpan.png'}
+                alt={selected.objectName}
+                className={
+                  selected.photoDataUrl?.startsWith('data:')
+                    ? 'w-full h-full object-cover'
+                    : 'w-36 h-auto object-contain'
+                }
+              />
+            </div>
+
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="font-headline text-headline-sm font-bold text-on-surface leading-snug">
+                  {selected.objectName}
+                </h2>
+                <p className="font-body text-label-sm text-on-surface-muted mt-0.5">
+                  {formatShortDate(selected.createdAt)}
+                </p>
               </div>
 
               {!isStarterOnly && !selected.id.startsWith('starter-') ? (
