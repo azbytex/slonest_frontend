@@ -12,10 +12,6 @@ Slonest adalah aplikasi digital wellbeing yang menghubungkan Ibu dan anak melalu
 
 <br />
 
-<a href="https://slonestfrontend-production.up.railway.app/"><strong>Explore Live Demo →</strong></a>
-
-<br />
-
 **TECHCOMFEST 2027**
 
 *Sub-Tema 3 · Smart Lifestyle & Digital Wellbeing · SDG 3*
@@ -211,7 +207,5 @@ Open `http://localhost:3000/simulasi` to experience both Parent and Child modes 
 **Slonest**
 
 *Because the best moments happen beyond the screen.*
-
-<a href="https://slonestfrontend-production.up.railway.app/"><strong>Visit Slonest Live Demo →</strong></a>
 
 </div>
