@@ -1,4 +1,22 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: slonest-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB:       slonest
+      POSTGRES_USER:     slonest
+      POSTGRES_PASSWORD: slonest
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U slonest -d slonest"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   ollama:
     image: ollama/ollama:latest
     container_name: slonest-ollama
@@ -17,5 +35,5 @@ services:
           memory: 6G
 
 volumes:
+  postgres_data:
   ollama_data:
-

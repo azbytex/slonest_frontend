@@ -58,7 +58,7 @@ flowchart LR
     API["/api/story"]
     MEM["/api/memories"]
     PUSH["/api/push/*"]
-    DB[(SQLite<br/>node:sqlite)]
+    DB[(PostgreSQL<br/>pg)]
   end
   O[Ollama<br/>qwen2.5:3b]
 
@@ -91,7 +91,7 @@ Detail teknis:
 
 ## Menjalankan
 
-**Prasyarat:** Node.js **22.5+** untuk modul bawaan `node:sqlite`, npm, dan Docker kalau kamu ingin memakai Ollama.
+**Prasyarat:** Node.js **20+**, npm, PostgreSQL (atau Docker untuk menjalankan PostgreSQL dan Ollama sekaligus).
 
 ```powershell
 npm install
@@ -107,11 +107,15 @@ npm run dev
 
 Buka http://localhost:3000/simulasi untuk mencoba kedua layar sekaligus.
 
-### Cerita dari LLM lokal (opsional)
+### Database PostgreSQL & LLM lokal (Docker)
 
 ```powershell
 docker compose up -d
 ```
+
+Perintah di atas menjalankan **PostgreSQL 16** (`slonest-postgres` di port `5432`) dan **Ollama** (`slonest-ollama` di port `11434`).
+
+Untuk mengaktifkan cerita dari LLM lokal (opsional):
 
 ```powershell
 docker exec slonest-ollama ollama pull qwen2.5:3b
@@ -151,7 +155,7 @@ $env:NODE_ENV='production'; node server.mjs
 |---|---|---|
 | `PORT` | `3000` | Port server |
 | `OLLAMA_URL` | `http://127.0.0.1:11434` | Alamat Ollama |
-| `SQLITE_DB_PATH` | `./data/slonest.db` | Lokasi database Buku Kenangan |
+| `DATABASE_URL` | `postgresql://slonest:slonest@localhost:5432/slonest` | Connection string PostgreSQL Buku Kenangan |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | - | Kunci publik Web Push |
 | `VAPID_PRIVATE_KEY` | - | Kunci privat Web Push |
 | `VAPID_SUBJECT` | `mailto:hello@slonest.app` | Kontak VAPID |
@@ -162,7 +166,7 @@ $env:NODE_ENV='production'; node server.mjs
 server.mjs            Server HTTP + Socket.IO (state room, timer fase)
 src/app/              Halaman App Router + API routes
 src/components/       Layar Ibu, Anak, Mode Gelap, Buku Kenangan, dll.
-src/lib/              YOLO, socket client, SQLite, push store, audio & haptik
+src/lib/              YOLO, socket client, PostgreSQL, push store, audio & haptik
 public/ort/           Runtime ONNX WebAssembly
 public/sw.js          Service worker (PWA + push)
 desain.md             Spesifikasi desain UI/UX lengkap
@@ -174,7 +178,7 @@ Palet krem, hijau sage `#5E9A7A`, dan terakota `#E66E45`. Layar anak memakai **N
 
 ## Batasan
 
-- Server menyimpan state room dan langganan push di memori, jadi keduanya hilang saat server restart. Buku Kenangan tersimpan di SQLite.
+- Server menyimpan state room dan langganan push di memori, jadi keduanya hilang saat server restart. Buku Kenangan tersimpan di PostgreSQL.
 - Kode room 4 digit belum memakai autentikasi. Kode ini cukup untuk demo, tapi belum aman untuk produksi.
 
 <div align="center">

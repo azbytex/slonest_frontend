@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import next from 'next';
 import { Server as SocketIOServer } from 'socket.io';
+import { initDb } from './src/lib/db.js';
 
 const dev = process.env.NODE_ENV !== 'production';
 const hostname = process.env.HOSTNAME || '0.0.0.0';
@@ -109,7 +110,14 @@ function startRedaCountdown(io, code, room) {
   redaTimers.set(code, timer);
 }
 
-app.prepare().then(() => {
+app.prepare().then(async () => {
+  try {
+    await initDb();
+    console.log('> PostgreSQL siap (tabel memories terverifikasi).');
+  } catch (err) {
+    console.warn('> Peringatan: gagal koneksi PostgreSQL saat startup, akan dicoba ulang saat request API:', err.message);
+  }
+
   const httpServer = createServer((req, res) => {
     handle(req, res);
   });

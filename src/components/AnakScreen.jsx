@@ -59,7 +59,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
     const [savingMemory, setSavingMemory] = useState(false);
     const [savedMemoryDone, setSavedMemoryDone] = useState(false);
     const saveLockRef = useRef(false);
-    // Fase 4 (Simpan) Persistent SQLite memories
+    // Fase 4 (Simpan) Persistent PostgreSQL memories
     const [persistedMemories, setPersistedMemories] = useState([]);
     const [roomState, setRoomState] = useState({
         code: '',

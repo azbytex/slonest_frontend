@@ -7,7 +7,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const nextConfig = {
   distDir: process.env.NODE_ENV === 'production' ? '.next' : '.next-dev',
   outputFileTracingRoot: __dirname,
-  serverExternalPackages: ['web-push'],
+  serverExternalPackages: ['web-push', 'pg'],
   images: {
     unoptimized: true,
   },
