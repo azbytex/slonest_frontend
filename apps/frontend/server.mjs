@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import next from 'next';
 import { Server as SocketIOServer } from 'socket.io';
@@ -25,9 +26,18 @@ function generateUniqueCode() {
   return String(Math.floor(1000 + Math.random() * 9000));
 }
 
-function createInitialRoom(code) {
+const FAMILY_KEY_PATTERN = /^[a-f0-9]{32}$/;
+
+/** Kunci keluarga dari HP Ibu; dibuat baru jika tidak valid. Tidak pernah ikut room:state. */
+function resolveFamilyKey(candidate) {
+  const key = typeof candidate === 'string' ? candidate.trim().toLowerCase() : '';
+  return FAMILY_KEY_PATTERN.test(key) ? key : randomBytes(16).toString('hex');
+}
+
+function createInitialRoom(code, familyKey) {
   return {
     code,
+    familyKey,
     phase: 'pairing',
     phaseBeforeDark: 'connected',
     ibuConnected: false,
@@ -134,7 +144,8 @@ app.prepare().then(async () => {
         ? requested
         : generateUniqueCode();
 
-      const room = createInitialRoom(code);
+      const familyKey = resolveFamilyKey(payload?.familyKey);
+      const room = createInitialRoom(code, familyKey);
       room.ibuConnected = true;
       rooms.set(code, room);
 
@@ -143,10 +154,10 @@ app.prepare().then(async () => {
       socket.data.role = 'ibu';
 
       const state = serializeRoom(room);
-      socket.emit('room:created', { code, state });
+      socket.emit('room:created', { code, state, familyKey });
       socket.emit('room:state', state);
       if (typeof callback === 'function') {
-        callback({ ok: true, code, state });
+        callback({ ok: true, code, state, familyKey });
       }
     });
 
@@ -185,7 +196,7 @@ app.prepare().then(async () => {
       io.to(code).emit('room:joined', { code, role, state });
       io.to(code).emit('room:state', state);
       if (typeof callback === 'function') {
-        callback({ ok: true, code, state });
+        callback({ ok: true, code, state, familyKey: room.familyKey });
       }
     });
 
@@ -209,7 +220,7 @@ app.prepare().then(async () => {
       const state = serializeRoom(room);
       io.to(code).emit('room:state', state);
       if (typeof callback === 'function') {
-        callback({ ok: true, code, state });
+        callback({ ok: true, code, state, familyKey: room.familyKey });
       }
     });
 
@@ -432,19 +443,18 @@ app.prepare().then(async () => {
       const state = serializeRoom(room);
       io.to(code).emit('story:synced', { story, state });
       io.to(code).emit('room:state', state);
-      io.emit('memories:sync', { type: 'upsert', story });
+      io.to(code).emit('memories:sync', { type: 'upsert', story });
     });
 
     socket.on('memory:clear', (payload) => {
       const code = String(payload?.code || socket.data.roomCode || '').trim();
       const room = rooms.get(code);
-      if (room) {
-        room.memories = [];
-        room.currentStory = null;
-        room.lastEvent = 'memory:delete';
-        io.to(code).emit('room:state', serializeRoom(room));
-      }
-      io.emit('memories:sync', { type: 'clear' });
+      if (!room) return;
+      room.memories = [];
+      room.currentStory = null;
+      room.lastEvent = 'memory:delete';
+      io.to(code).emit('room:state', serializeRoom(room));
+      io.to(code).emit('memories:sync', { type: 'clear' });
     });
 
     socket.on('memory:delete', (payload) => {
@@ -452,15 +462,14 @@ app.prepare().then(async () => {
       const id = String(payload?.id || '').trim();
       if (!id) return;
       const room = rooms.get(code);
-      if (room) {
-        room.memories = room.memories.filter((m) => m.id !== id);
-        if (room.currentStory?.id === id) {
-          room.currentStory = room.memories[0] || null;
-        }
-        room.lastEvent = 'memory:delete';
-        io.to(code).emit('room:state', serializeRoom(room));
+      if (!room) return;
+      room.memories = room.memories.filter((m) => m.id !== id);
+      if (room.currentStory?.id === id) {
+        room.currentStory = room.memories[0] || null;
       }
-      io.emit('memories:sync', { type: 'delete', id });
+      room.lastEvent = 'memory:delete';
+      io.to(code).emit('room:state', serializeRoom(room));
+      io.to(code).emit('memories:sync', { type: 'delete', id });
     });
 
     socket.on('room:reset', (payload) => {

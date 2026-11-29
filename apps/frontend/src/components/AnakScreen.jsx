@@ -11,6 +11,7 @@ import { ScrapbookGallery } from '@/components/ScrapbookSheet';
 import { buildDummyStoryForCategory } from '@/lib/dummyStory';
 import { playGentleChime } from '@/lib/gentleAudio';
 import { triggerSoftHaptic } from '@/lib/haptics';
+import { memoriesHeaders, setFamilyKey } from '@/lib/familyKey';
 import { getSocket } from '@/lib/socket';
 import { detectDominantObject, preloadYoloModel } from '@/lib/yolo';
 function parseStoryAndQuestion(rawText, objectName) {
@@ -91,7 +92,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
     }, []);
     const refreshPersistedMemories = useCallback(async () => {
         try {
-            const res = await fetch('/api/memories', { cache: 'no-store' });
+            const res = await fetch('/api/memories', { cache: 'no-store', headers: memoriesHeaders(embedded) });
             if (!res.ok)
                 return;
             const data = (await res.json());
@@ -102,7 +103,14 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         catch {
             // Ignore offline fetch failure
         }
-    }, []);
+    }, [embedded]);
+    // Kunci keluarga dikirim server hanya ke HP yang berhasil pairing
+    const adoptFamilyKey = useCallback((res) => {
+        if (res?.familyKey) {
+            setFamilyKey(res.familyKey, embedded);
+            refreshPersistedMemories();
+        }
+    }, [embedded, refreshPersistedMemories]);
     const submitJoinCode = useCallback((code) => {
         if (!/^\d{4}$/.test(code)) {
             setJoinError('Masukkan 4 angka kode dari HP Ibu ya.');
@@ -117,12 +125,13 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
                 return;
             }
             triggerSoftHaptic(15);
+            adoptFamilyKey(res);
             if (!embedded)
                 window.sessionStorage.setItem(storageKey, code);
             setRoomState(res.state);
             onStateChange?.(res.state);
         });
-    }, [embedded, onStateChange]);
+    }, [embedded, onStateChange, adoptFamilyKey]);
     useEffect(() => {
         refreshPersistedMemories();
         const socket = getSocket(socketChannel);
@@ -176,8 +185,10 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         if (!externalCode && savedCode && /^\d{4}$/.test(savedCode)) {
             setDigits(savedCode.split(''));
             socket.emit('room:sync', { code: savedCode, role: 'anak' }, (res) => {
-                if (res.ok && res.state)
+                if (res.ok && res.state) {
+                    adoptFamilyKey(res);
                     handleState(res.state);
+                }
             });
         }
         return () => {
@@ -187,7 +198,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
             socket.off('memories:sync', handleMemoriesSync);
             stopCamera();
         };
-    }, [socketChannel, storageKey, refreshPersistedMemories, stopCamera]);
+    }, [socketChannel, storageKey, refreshPersistedMemories, stopCamera, adoptFamilyKey]);
 
     useEffect(() => {
         if (!externalCode || !/^\d{4}$/.test(externalCode))
@@ -197,12 +208,13 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         window.sessionStorage.setItem(storageKey, externalCode);
         socket.emit('room:join', { code: externalCode, role: 'anak' }, (res) => {
             if (res.ok && res.state) {
+                adoptFamilyKey(res);
                 prevPhaseRef.current = res.state.phase;
                 setRoomState(res.state);
                 onStateChangeRef.current?.(res.state);
             }
         });
-    }, [externalCode, socketChannel, storageKey]);
+    }, [externalCode, socketChannel, storageKey, adoptFamilyKey]);
     // Fase 2 (Reda): Silent YOLOv8n preload + interactive calm leaf/ripple canvas
     useEffect(() => {
         if (roomState.phase !== 'reda')
@@ -532,7 +544,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         setSavingMemory(false);
         fetch('/api/memories', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: memoriesHeaders(embedded, { 'Content-Type': 'application/json' }),
             body: JSON.stringify(payload),
         }).catch(() => {
             // Proceed smoothly even if offline

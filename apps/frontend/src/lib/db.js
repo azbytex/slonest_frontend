@@ -70,7 +70,7 @@ function getPool() {
   return pool;
 }
 
-/** Ensures the `memories` table & index exist; cached across calls and retried on failure. */
+/** Ensures the `memories` table & indexes exist; cached across calls and retried on failure. */
 async function ensureSchema() {
   if (!globalThis.__slonestPgInitPromise) {
     globalThis.__slonestPgInitPromise = (async () => {
@@ -86,9 +86,18 @@ async function ensureSchema() {
           created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
       `);
+      // family_id = sha256(kunci keluarga). Baris lama tanpa family_id ('')
+      // tidak bisa diakses siapa pun lewat API.
+      await pool.query(`
+        ALTER TABLE memories ADD COLUMN IF NOT EXISTS family_id TEXT NOT NULL DEFAULT '';
+      `);
       await pool.query(`
         CREATE INDEX IF NOT EXISTS idx_memories_created_at
         ON memories (created_at DESC);
+      `);
+      await pool.query(`
+        CREATE INDEX IF NOT EXISTS idx_memories_family_created_at
+        ON memories (family_id, created_at DESC);
       `);
     })().catch((err) => {
       globalThis.__slonestPgInitPromise = null;
@@ -103,20 +112,29 @@ export async function initDb() {
   await ensureSchema();
 }
 
+function assertFamilyId(familyId) {
+  if (typeof familyId !== 'string' || !familyId) {
+    throw new Error('familyId wajib diisi.');
+  }
+}
+
 /**
+ * @param {string} familyId
  * @param {number} limit
  * @returns {Promise<Array>}
  */
-export async function listSavedMemories(limit = 50) {
+export async function listSavedMemories(familyId, limit = 50) {
+  assertFamilyId(familyId);
   await ensureSchema();
   const safeLimit = Math.max(1, Math.min(200, Number.parseInt(String(limit), 10) || 50));
   const pool = getPool();
   const { rows } = await pool.query(
     `SELECT id, room_code, object_name, photo_data_url, story_text, chat_question, created_at
        FROM memories
+      WHERE family_id = $1
       ORDER BY created_at DESC
-      LIMIT $1`,
-    [safeLimit]
+      LIMIT $2`,
+    [familyId, safeLimit]
   );
   return rows.map((r) => ({
     id:           r.id,
@@ -130,25 +148,29 @@ export async function listSavedMemories(limit = 50) {
 }
 
 /**
- * Upsert — same id overwrites existing row.
+ * Upsert — id yang sama menimpa baris lama, tapi hanya milik keluarga yang sama.
+ * @param {string} familyId
  * @param {{ id: string, roomCode: string, objectName: string, photoDataUrl: string, storyText: string, chatQuestion: string, createdAt: string }} entry
- * @returns {Promise<typeof entry>}
+ * @returns {Promise<typeof entry | null>} null jika id sudah dipakai keluarga lain
  */
-export async function insertSavedMemory(entry) {
+export async function insertSavedMemory(familyId, entry) {
+  assertFamilyId(familyId);
   await ensureSchema();
   const pool = getPool();
-  await pool.query(
-    `INSERT INTO memories (id, room_code, object_name, photo_data_url, story_text, chat_question, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+  const { rowCount } = await pool.query(
+    `INSERT INTO memories (id, family_id, room_code, object_name, photo_data_url, story_text, chat_question, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      ON CONFLICT (id) DO UPDATE SET
        room_code      = EXCLUDED.room_code,
        object_name    = EXCLUDED.object_name,
        photo_data_url = EXCLUDED.photo_data_url,
        story_text     = EXCLUDED.story_text,
        chat_question  = EXCLUDED.chat_question,
-       created_at     = EXCLUDED.created_at`,
+       created_at     = EXCLUDED.created_at
+     WHERE memories.family_id = EXCLUDED.family_id`,
     [
       entry.id,
+      familyId,
       entry.roomCode,
       entry.objectName,
       entry.photoDataUrl,
@@ -157,24 +179,29 @@ export async function insertSavedMemory(entry) {
       entry.createdAt,
     ]
   );
-  return entry;
+  return rowCount > 0 ? entry : null;
 }
 
 /**
+ * @param {string} familyId
  * @param {string} id
  * @returns {Promise<void>}
  */
-export async function deleteSavedMemory(id) {
+export async function deleteSavedMemory(familyId, id) {
+  assertFamilyId(familyId);
   await ensureSchema();
   const pool = getPool();
-  await pool.query('DELETE FROM memories WHERE id = $1', [id]);
+  await pool.query('DELETE FROM memories WHERE id = $1 AND family_id = $2', [id, familyId]);
 }
 
 /**
+ * Hapus semua kenangan milik satu keluarga saja.
+ * @param {string} familyId
  * @returns {Promise<void>}
  */
-export async function clearAllSavedMemories() {
+export async function clearAllSavedMemories(familyId) {
+  assertFamilyId(familyId);
   await ensureSchema();
   const pool = getPool();
-  await pool.query('DELETE FROM memories');
+  await pool.query('DELETE FROM memories WHERE family_id = $1', [familyId]);
 }

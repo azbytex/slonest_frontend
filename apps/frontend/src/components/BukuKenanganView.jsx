@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { memoriesHeaders } from '@/lib/familyKey';
 import { triggerSoftHaptic } from '@/lib/haptics';
 
 function formatShortDate(iso) {
@@ -13,7 +14,7 @@ function formatShortDate(iso) {
   }
 }
 
-export function BukuKenanganView({ memories, onBack, onRefresh, onDeleteMemory, onClearAll }) {
+export function BukuKenanganView({ embedded = false, memories, onBack, onRefresh, onDeleteMemory, onClearAll }) {
   const [selected, setSelected] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -26,6 +27,7 @@ export function BukuKenanganView({ memories, onBack, onRefresh, onDeleteMemory, 
     fetch(`/api/memories?id=${encodeURIComponent(id)}`, {
       method: 'DELETE',
       cache: 'no-store',
+      headers: memoriesHeaders(embedded),
     }).catch(() => {
       // ignore offline error
     });
@@ -35,7 +37,11 @@ export function BukuKenanganView({ memories, onBack, onRefresh, onDeleteMemory, 
     triggerSoftHaptic(16);
     setSelected(null);
     onClearAll?.();
-    fetch('/api/memories?all=1', { method: 'DELETE', cache: 'no-store' }).catch(() => {
+    fetch('/api/memories?all=1', {
+      method: 'DELETE',
+      cache: 'no-store',
+      headers: memoriesHeaders(embedded),
+    }).catch(() => {
       // ignore offline error
     });
   };

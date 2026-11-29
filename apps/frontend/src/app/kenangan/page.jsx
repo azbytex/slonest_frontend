@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { BukuKenanganView } from '@/components/BukuKenanganView';
 import { MobileAppShell } from '@/components/MobileAppShell';
+import { memoriesHeaders } from '@/lib/familyKey';
 import { getSocket } from '@/lib/socket';
 
 export default function KenanganPage() {
@@ -12,7 +13,7 @@ export default function KenanganPage() {
 
   const refreshMemories = useCallback(async () => {
     try {
-      const res = await fetch('/api/memories', { cache: 'no-store' });
+      const res = await fetch('/api/memories', { cache: 'no-store', headers: memoriesHeaders() });
       if (!res.ok) return;
       const data = await res.json();
       if (Array.isArray(data.memories)) {

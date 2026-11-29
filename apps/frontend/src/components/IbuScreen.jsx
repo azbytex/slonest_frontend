@@ -6,6 +6,7 @@ import { IbuSettingsView } from '@/components/IbuSettingsView';
 import { MobileAppShell } from '@/components/MobileAppShell';
 import { BukuKenanganView } from '@/components/BukuKenanganView';
 import { triggerSoftHaptic } from '@/lib/haptics';
+import { ensureFamilyKey, memoriesHeaders, setFamilyKey } from '@/lib/familyKey';
 import { getSocket } from '@/lib/socket';
 const pendingRoomCreates = new Map();
 function formatCountdown(sec) {
@@ -46,7 +47,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
     const [persistedMemories, setPersistedMemories] = useState([]);
     const refreshPersistedMemories = useCallback(async () => {
         try {
-            const res = await fetch('/api/memories', { cache: 'no-store' });
+            const res = await fetch('/api/memories', { cache: 'no-store', headers: memoriesHeaders(embedded) });
             if (!res.ok)
                 return;
             const data = (await res.json());
@@ -57,7 +58,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
         catch {
             // Ignore offline fetch failure
         }
-    }, []);
+    }, [embedded]);
     useEffect(() => {
         refreshPersistedMemories();
         const socket = getSocket(socketChannel);
@@ -108,7 +109,9 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
                 return pendingRoomCreates.get(socketChannel);
             }
             const p = new Promise((resolve) => {
-                socket.emit('room:create', undefined, (createRes) => {
+                socket.emit('room:create', { familyKey: ensureFamilyKey(embedded) }, (createRes) => {
+                    if (createRes?.familyKey)
+                        setFamilyKey(createRes.familyKey, embedded);
                     resolve(createRes);
                 });
             }).finally(() => {
@@ -174,7 +177,9 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
     const handleRegenerateCode = () => {
         pendingRoomCreates.delete(socketChannel);
         autoEnteredControlRef.current = false;
-        getSocket(socketChannel).emit('room:create', undefined, (res) => {
+        getSocket(socketChannel).emit('room:create', { familyKey: ensureFamilyKey(embedded) }, (res) => {
+            if (res?.familyKey)
+                setFamilyKey(res.familyKey, embedded);
             if (res.ok && res.code && res.state) {
                 if (!embedded)
                     window.sessionStorage.setItem(storageKey, res.code);
@@ -270,7 +275,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
     }
     if (view === 'scrapbook') {
         return (<MobileAppShell embedded={embedded} surfaceClassName="bg-surface">
-        <BukuKenanganView memories={combinedMemories} onBack={() => setView('control')} onRefresh={refreshPersistedMemories} onDeleteMemory={(id) => { if (roomState.code) { getSocket(socketChannel).emit('memory:delete', { code: roomState.code, id }); } setPersistedMemories((prev) => prev.filter((m) => m.id !== id)); }} onClearAll={() => { if (roomState.code) { getSocket(socketChannel).emit('memory:clear', { code: roomState.code }); } setPersistedMemories([]); }}/>
+        <BukuKenanganView embedded={embedded} memories={combinedMemories} onBack={() => setView('control')} onRefresh={refreshPersistedMemories} onDeleteMemory={(id) => { if (roomState.code) { getSocket(socketChannel).emit('memory:delete', { code: roomState.code, id }); } setPersistedMemories((prev) => prev.filter((m) => m.id !== id)); }} onClearAll={() => { if (roomState.code) { getSocket(socketChannel).emit('memory:clear', { code: roomState.code }); } setPersistedMemories([]); }}/>
       </MobileAppShell>);
     }
     const isDark = roomState.darkModeActive || roomState.phase === 'emergency_dark';
