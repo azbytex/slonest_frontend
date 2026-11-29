@@ -6,7 +6,7 @@ export function IbuPairingView({ code, anakConnected, copied, embedded = false, 
     return (<div className="flex-1 bg-surface flex flex-col justify-between px-gutter-lg py-8 gap-gutter-md overflow-hidden animate-screen-enter">
       {/* Minimal Top Bar */}
       <header className="flex items-center justify-between min-h-[40px]">
-        {!embedded ? (<Link href="/app?skipSplash=1" aria-label="Kembali ke pilih peran" className="w-10 h-10 -ml-2 rounded-full inline-flex items-center justify-center text-on-surface hover:bg-surface-soft transition-colors duration-state-change">
+        {!embedded ? (<Link href="/app" aria-label="Kembali ke pilih peran" className="w-10 h-10 -ml-2 rounded-full inline-flex items-center justify-center text-on-surface hover:bg-surface-soft transition-colors duration-state-change">
             <span className="material-symbols-outlined text-headline-sm" aria-hidden="true">
               chevron_left
             </span>

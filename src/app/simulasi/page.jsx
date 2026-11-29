@@ -46,7 +46,7 @@ const handleAutoPair = () => {
       {/* Thin Top Judge Bar */}
       <header className="h-16 bg-surface border-b border-on-surface/10 px-4 md:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
         <div className="flex items-center gap-3">
-          <Link href="/app?skipSplash=1" className="flex items-center gap-2">
+          <Link href="/app" className="flex items-center gap-2">
             <div className="w-9 h-9 rounded-full overflow-hidden bg-surface flex items-center justify-center">
               <img src="/images/sloth_nest_avatar.png" alt="Slonest" className="w-full h-full object-cover scale-[1.05] mix-blend-multiply"/>
             </div>

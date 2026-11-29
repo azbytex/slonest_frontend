@@ -555,7 +555,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
             getSocket(socketChannel).emit('room:reset', { code: roomState.code, keepPaired: true });
         }
         if (!embedded) {
-            router.push('/app?skipSplash=1');
+            router.push('/app');
         }
     };
     const isDark = roomState.darkModeActive || roomState.phase === 'emergency_dark';

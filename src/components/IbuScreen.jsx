@@ -238,7 +238,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
         }
         if (!embedded) {
             window.sessionStorage.removeItem(storageKey);
-            router.push('/app?skipSplash=1');
+            router.push('/app');
         }
         else {
             autoEnteredControlRef.current = false;
