@@ -50,6 +50,8 @@ services:
       TRUST_PROXY: "1"
       JOIN_FAIL_LIMIT: ${JOIN_FAIL_LIMIT:-300}
       ROOM_IDLE_MINUTES: ${ROOM_IDLE_MINUTES:-60}
+      DARK_REMINDER_SEC: ${DARK_REMINDER_SEC:-90}
+      DARK_REMINDER_MAX: ${DARK_REMINDER_MAX:-10}
     expose:
       - "3000"
     depends_on:

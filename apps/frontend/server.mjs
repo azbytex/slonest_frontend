@@ -100,13 +100,57 @@ const PUSH_MESSAGES = {
     body: room.parentNote || 'Ibu mengajak istirahat sebentar. Yuk buka Slonest.',
     url: '/anak',
   }),
-  gelap: () => ({
-    type: 'gelap',
-    title: 'Ibu minta layar istirahat',
-    body: 'Yuk taruh HP-nya sekarang. Layar Slonest sedang gelap, sampai jumpa nanti!',
-    url: '/anak',
-  }),
+  gelap: (room) => {
+    const minutes = room.darkStartedAt ? Math.max(1, Math.round((Date.now() - room.darkStartedAt) / 60000)) : 0;
+    return room.darkReminderCount > 0
+      ? {
+          type: 'gelap',
+          title: 'Ibu masih menunggu',
+          body: `Sudah ${minutes} menit sejak Ibu minta layar istirahat. Buka Slonest dan ketuk "Mengerti" ya.`,
+          url: '/anak',
+        }
+      : {
+          type: 'gelap',
+          title: 'Ibu minta layar istirahat',
+          body: 'Yuk taruh HP-nya sekarang. Buka Slonest dan ketuk "Mengerti" ya.',
+          url: '/anak',
+        };
+  },
 };
+
+// ── Pengingat Mode Gelap ─────────────────────────────────────────────────
+// Selama Mode Gelap aktif dan anak belum menekan "Mengerti", notifikasi dikirim
+// ulang berkala (tidak cukup digeser sekali). Dibatasi agar tidak jadi spam.
+const DARK_REMINDER_MS = Math.max(30, Number.parseInt(process.env.DARK_REMINDER_SEC || '90', 10) || 90) * 1000;
+const DARK_REMINDER_MAX = Math.max(1, Number.parseInt(process.env.DARK_REMINDER_MAX || '10', 10) || 10);
+/** @type {Map<string, NodeJS.Timeout>} */
+const darkTimers = new Map();
+
+function clearDarkReminder(code) {
+  const existing = darkTimers.get(code);
+  if (existing) {
+    clearInterval(existing);
+    darkTimers.delete(code);
+  }
+}
+
+function startDarkReminder(io, code) {
+  clearDarkReminder(code);
+  const timer = setInterval(() => {
+    const room = rooms.get(code);
+    if (!room || !room.darkModeActive || room.darkAcked || room.darkReminderCount >= DARK_REMINDER_MAX) {
+      clearDarkReminder(code);
+      return;
+    }
+    room.darkReminderCount += 1;
+    const familyId = familyIdFromKey(room.familyKey);
+    if (!familyId) return;
+    sendFamilyPush(familyId, { ...PUSH_MESSAGES.gelap(room), roomCode: code }, 'anak')
+      .then((result) => io.to(code).emit('dark:reminder', { count: room.darkReminderCount, sent: result.sent }))
+      .catch((err) => console.error('[push] pengingat gagal:', err.message));
+  }, DARK_REMINDER_MS);
+  darkTimers.set(code, timer);
+}
 
 /**
  * Kirim notifikasi ke semua HP Anak di keluarga room ini, lalu laporkan hasilnya
@@ -143,6 +187,9 @@ function createInitialRoom(code, familyKey) {
     anakConnected: false,
     darkModeActive: false,
     darkAcked: false,
+    darkStartedAt: null,
+    darkAckedAt: null,
+    darkReminderCount: 0,
     negoUsed: false,
     negoRemainingSec: 0,
     redaRemainingSec: 120,
@@ -166,6 +213,9 @@ function serializeRoom(room) {
     anakConnected: room.anakConnected,
     darkModeActive: room.darkModeActive,
     darkAcked: room.darkAcked,
+    darkStartedAt: room.darkStartedAt,
+    darkAckedAt: room.darkAckedAt,
+    darkReminderCount: room.darkReminderCount,
     negoUsed: room.negoUsed,
     negoRemainingSec: room.negoRemainingSec,
     redaRemainingSec: room.redaRemainingSec,
@@ -233,6 +283,7 @@ function sweepIdleRooms(io) {
     if (connected === 0 && now - (room.lastActiveAt || 0) > ROOM_IDLE_MS) {
       clearNegoTimer(code);
       clearRedaTimer(code);
+      clearDarkReminder(code);
       rooms.delete(code);
       removed += 1;
     }
@@ -542,15 +593,28 @@ app.prepare().then(async () => {
       if (active && !room.darkModeActive && room.phase !== 'emergency_dark') {
         room.phaseBeforeDark = room.phase;
       }
+      if (turningOn) {
+        room.darkStartedAt = Date.now();
+        room.darkAckedAt = null;
+        room.darkReminderCount = 0;
+      }
       if (turningOn && socket.data.role === 'ibu') notifyAnak(room, 'gelap', socket);
       room.darkModeActive = active;
-      if (!active) room.darkAcked = false;
+      if (!active) {
+        room.darkAcked = false;
+        room.darkStartedAt = null;
+        room.darkAckedAt = null;
+        room.darkReminderCount = 0;
+        clearDarkReminder(code);
+      }
       room.phase = active ? 'emergency_dark' : room.phaseBeforeDark || 'connected';
       room.lastEvent = 'emergency:dark';
 
       const state = serializeRoom(room);
       io.to(code).emit('emergency:dark', { active, state });
       io.to(code).emit('room:state', state);
+      // Ingatkan ulang berkala sampai anak menekan "Mengerti"
+      if (turningOn && socket.data.role === 'ibu') startDarkReminder(io, code);
     });
 
     on('emergency:ack', (payload) => {
@@ -558,8 +622,12 @@ app.prepare().then(async () => {
       const room = rooms.get(code);
       if (!room) return;
 
+      if (!room.darkModeActive) return;
+      if (!room.darkAcked) room.darkAckedAt = Date.now();
       room.darkAcked = true;
       room.lastEvent = 'emergency:ack';
+      // Anak sudah merespons: hentikan pengingat
+      clearDarkReminder(code);
       const state = serializeRoom(room);
       io.to(code).emit('room:state', state);
     });
@@ -792,6 +860,7 @@ app.prepare().then(async () => {
     for (const code of rooms.keys()) {
       clearNegoTimer(code);
       clearRedaTimer(code);
+      clearDarkReminder(code);
     }
     const forceExit = setTimeout(() => process.exit(0), 8000);
     forceExit.unref();

@@ -30,6 +30,9 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
         anakConnected: false,
         darkModeActive: false,
         darkAcked: false,
+        darkStartedAt: null,
+        darkAckedAt: null,
+        darkReminderCount: 0,
         negoUsed: false,
         negoRemainingSec: 0,
         redaRemainingSec: 120,
@@ -48,6 +51,16 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
     // Hasil kirim notifikasi ke HP Anak (dilaporkan server setelah Ketuk / Mode Gelap)
     const [pushInfo, setPushInfo] = useState(null);
     const pushInfoTimerRef = useRef(null);
+    // Jam untuk status Mode Gelap ("anak belum merespons · X menit")
+    const [nowTick, setNowTick] = useState(() => Date.now());
+    const darkWaiting = Boolean(roomState.darkModeActive && !roomState.darkAcked && roomState.darkStartedAt);
+    useEffect(() => {
+        if (!darkWaiting)
+            return undefined;
+        setNowTick(Date.now());
+        const id = window.setInterval(() => setNowTick(Date.now()), 15000);
+        return () => window.clearInterval(id);
+    }, [darkWaiting]);
     const refreshPersistedMemories = useCallback(async () => {
         try {
             const res = await fetch('/api/memories', { cache: 'no-store', headers: memoriesHeaders(embedded) });
@@ -129,6 +142,10 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
             pushInfoTimerRef.current = window.setTimeout(() => setPushInfo(null), 6000);
         };
         socket.on('push:result', handlePushResult);
+        const handleDarkReminder = ({ count }) => {
+            setRoomState((prev) => ({ ...prev, darkReminderCount: count }));
+        };
+        socket.on('dark:reminder', handleDarkReminder);
         // WiFi putus-sambung: setelah tersambung lagi, masuk ulang ke room yang sama
         const handleReconnect = () => {
             const code = activeCodeRef.current;
@@ -197,6 +214,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
             socket.off('reda:tick', handleRedaTick);
             socket.off('memories:sync', handleMemoriesSync);
             socket.off('push:result', handlePushResult);
+            socket.off('dark:reminder', handleDarkReminder);
             socket.off('connect', handleReconnect);
             window.clearTimeout(pushInfoTimerRef.current);
         };
@@ -315,7 +333,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
                 headline: 'Mode Gelap Total Aktif',
                 subcopy: roomState.darkAcked
                     ? 'Si kecil sudah menekan Mengerti, Selamat Malam.'
-                    : 'Layar Anak diredupkan dengan tenang untuk beristirahat.',
+                    : 'Notifikasi terus mengingatkan HP Anak sampai si kecil menekan "Mengerti".',
                 circleBg: 'bg-on-surface',
                 haloBg: 'bg-on-surface/15',
                 circleLabel: 'Buka Layar',
@@ -476,6 +494,23 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
               <span className={`w-5 h-5 rounded-full bg-surface transition-transform duration-state-change ${isDark ? 'translate-x-5' : 'translate-x-0'}`}/>
             </span>
           </button>
+
+          {isDark && roomState.darkStartedAt ? (() => {
+                const minutesSince = (from, to) => Math.max(0, Math.floor((to - from) / 60000));
+                const fmt = (m) => (m < 1 ? 'kurang dari 1 menit' : `${m} menit`);
+                if (roomState.darkAcked) {
+                    const took = minutesSince(roomState.darkStartedAt, roomState.darkAckedAt || roomState.darkStartedAt);
+                    return (<p role="status" className="w-full rounded-2xl px-4 py-2.5 font-body text-label-sm bg-mint-meadow-tint text-on-mint-meadow-tint">
+                    Si kecil sudah menekan "Mengerti" setelah {fmt(took)}.
+                  </p>);
+                }
+                const waited = minutesSince(roomState.darkStartedAt, nowTick);
+                return (<div role="status" className="w-full rounded-2xl px-4 py-2.5 font-body text-label-sm bg-warm-coral-tint text-on-warm-coral-tint flex flex-col gap-0.5 text-left">
+                  <span className="font-semibold">Anak belum merespons · {fmt(waited)}</span>
+                  {roomState.darkReminderCount > 0 ? (<span>Pengingat terkirim {roomState.darkReminderCount}× ke HP Anak.</span>) : null}
+                  {waited >= 3 ? (<span>Mungkin saatnya menghampiri si kecil dan mengajaknya bicara.</span>) : null}
+                </div>);
+            })() : null}
 
           {pushInfo ? (<p role="status" className={`w-full rounded-2xl px-4 py-2 font-body text-label-sm ${pushInfo.tone === 'ok' ? 'bg-mint-meadow-tint text-on-mint-meadow-tint' : 'bg-warm-coral-tint text-on-warm-coral-tint'}`}>
               {pushInfo.text}
