@@ -61,6 +61,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
     const saveLockRef = useRef(false);
     // Fase 4 (Simpan) Persistent SQLite memories
     const [persistedMemories, setPersistedMemories] = useState([]);
+    const [memoriesLoadedFromApi, setMemoriesLoadedFromApi] = useState(false);
     const [roomState, setRoomState] = useState({
         code: '',
         phase: 'pairing',
@@ -97,6 +98,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
             const data = (await res.json());
             if (Array.isArray(data.memories)) {
                 setPersistedMemories(data.memories);
+                setMemoriesLoadedFromApi(true);
             }
         }
         catch {
@@ -147,7 +149,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
                 setDigits(['', '', '', '']);
                 window.sessionStorage.removeItem(storageKey);
             }
-            if (next.phase === 'simpan') {
+            if (next.phase === 'simpan' || next.lastEvent === 'memory:delete' || next.lastEvent === 'story:synced') {
                 refreshPersistedMemories();
             }
             prevPhaseRef.current = next.phase;
@@ -512,6 +514,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
                 const data = (await res.json());
                 if (Array.isArray(data.memories)) {
                     setPersistedMemories(data.memories);
+                    setMemoriesLoadedFromApi(true);
                 }
             }
         }
@@ -571,16 +574,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         }
     };
     const isDark = roomState.darkModeActive || roomState.phase === 'emergency_dark';
-    const combinedMemories = (() => {
-        const map = new Map();
-        for (const m of roomState.memories)
-            map.set(m.id, m);
-        for (const m of persistedMemories) {
-            if (!map.has(m.id))
-                map.set(m.id, m);
-        }
-        return Array.from(map.values()).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    })();
+    const combinedMemories = memoriesLoadedFromApi ? persistedMemories : roomState.memories;
     if (isDark) {
         return (<MobileAppShell embedded={embedded} darkSurface surfaceClassName="bg-on-surface">
         <DarkModeView acked={roomState.darkAcked} onAcknowledge={() => {
