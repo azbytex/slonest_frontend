@@ -34,6 +34,48 @@ services:
         limits:
           memory: 6G
 
+  # ── Layanan aplikasi (opsional): docker compose --profile apps up -d --build ──
+  ai:
+    profiles: ["apps"]
+    build:
+      context: ./apps/ai
+    container_name: slonest-ai
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      CORS_ORIGINS: '["http://localhost:3000","http://localhost:4000"]'
+    depends_on:
+      - ollama
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  backend:
+    profiles: ["apps"]
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    container_name: slonest-backend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4000:4000"
+    environment:
+      DATABASE_URL: postgresql://slonest:slonest@postgres:5432/slonest
+      AI_SERVICE_URL: http://ai:8000
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ai:
+        condition: service_started
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
 volumes:
   postgres_data:
   ollama_data:
