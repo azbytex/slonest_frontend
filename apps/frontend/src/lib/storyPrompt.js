@@ -10,10 +10,12 @@
 
 // Harus sama di semua permintaan; kalau num_ctx beda, Ollama memuat ulang model
 export const STORY_OPTIONS = {
-  // Prompt dengan contoh ~360 token + jawaban 130 token; 768 memberi ruang aman
+  // Prompt dengan contoh ~350 token + jawaban maks. 160 token; 768 memberi ruang aman
   // (jika terlampaui, Ollama memotong AWAL prompt = aturan & contoh hilang)
   num_ctx: 768,
-  num_predict: 130,
+  // Cerita 3 kalimat + pertanyaan biasanya ~90-120 token; sisa ruang agar
+  // pertanyaan tidak terpotong (jika tetap terpotong, finalizeStory merapikan)
+  num_predict: 160,
   temperature: 0.7,
   top_p: 0.9,
 };
@@ -21,17 +23,17 @@ export const STORY_OPTIONS = {
 // Satu contoh cerita membuat model kecil (3B) menulis jauh lebih rapi. Contoh
 // memakai benda lain agar tidak disalin. Karena awalan prompt di-cache Ollama,
 // contoh ini hampir tidak menambah waktu (hanya saat pemanasan pertama).
-// Panjang total (prompt + 130 token jawaban) harus tetap di bawah num_ctx.
+// Panjang total (prompt + jawaban) harus tetap di bawah num_ctx.
 const STATIC_PROMPT = [
   'Kamu adalah Kukang, maskot Slonest yang lembut, ceria, dan ramah. Kamu menulis cerita mini untuk anak Indonesia usia 6–12 tahun.',
   'Aturan:',
-  '- Tulis 3–4 kalimat pendek berbahasa Indonesia sehari-hari tentang benda yang baru ditemukan anak, agar ia senang meletakkan HP dan bermain di dunia nyata.',
+  '- Tulis tepat 3 kalimat pendek (paling banyak 15 kata per kalimat) berbahasa Indonesia sehari-hari tentang benda yang baru ditemukan anak, agar ia senang meletakkan HP dan bermain di dunia nyata.',
   '- Sebut anak dengan kata "kamu" di dalam kalimat, bukan sebagai nama panggilan. Kukang menyebut dirinya "aku".',
   '- Setelah cerita, tulis di baris baru "PERTANYAAN: " lalu 1 pertanyaan seru untuk anak yang bisa diobrolkan bersama Ibu.',
   '- Jangan pakai emoji, markdown, atau nasihat panjang.',
   '',
   'Contoh untuk benda "Sendok":',
-  'Wah, kamu menemukan sendok yang berkilau di dapur! Aku membayangkan sendok itu sedang menunggu tugas pentingnya, menyuapkan sup hangat buatan Ibu. Coba bercermin di sendok itu, wajahmu jadi terbalik lucu sekali. Hari ini sendok kecil itu jadi bintang petualangan kita.',
+  'Wah, kamu menemukan sendok yang berkilau di dapur! Coba bercermin di sendok itu, wajahmu jadi terbalik lucu sekali. Aku yakin sendok itu siap menyuapkan sup hangat buatan Ibu.',
   'PERTANYAAN: Makanan apa yang paling ingin kamu makan pakai sendok itu bersama Ibu?',
   '',
 ].join('\n');

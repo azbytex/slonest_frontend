@@ -13,6 +13,7 @@ import { playGentleChime } from '@/lib/gentleAudio';
 import { triggerSoftHaptic } from '@/lib/haptics';
 import { memoriesHeaders, setFamilyKey } from '@/lib/familyKey';
 import { getSocket } from '@/lib/socket';
+import { finalizeStory, parseStoryAndQuestion } from '@/lib/storyText';
 import { detectDominantObject, preloadYoloModel } from '@/lib/yolo';
 const MAX_PHOTO_SIDE = 720;
 /**
@@ -34,22 +35,6 @@ function compressImageToDataUrl(img) {
     catch {
         return null;
     }
-}
-function parseStoryAndQuestion(rawText, objectName) {
-    const markerIdx = rawText.search(/PERTANYAAN\s*:/i);
-    if (markerIdx === -1) {
-        return {
-            storyText: rawText.trim(),
-            chatQuestion: `Hal menarik apa tentang ${objectName.toLowerCase()} yang ingin kamu ceritakan ke Ibu?`,
-        };
-    }
-    const storyPart = rawText.slice(0, markerIdx).trim();
-    const questionPart = rawText.slice(markerIdx).replace(/PERTANYAAN\s*:/i, '').trim();
-    return {
-        storyText: storyPart,
-        chatQuestion: questionPart ||
-            `Hal menarik apa tentang ${objectName.toLowerCase()} yang ingin kamu ceritakan ke Ibu?`,
-    };
 }
 export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
     const router = useRouter();
@@ -465,7 +450,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
             // Silent fallback
         }
         const finalParsed = fullRaw.trim()
-            ? parseStoryAndQuestion(fullRaw, objectName)
+            ? finalizeStory(fullRaw, objectName)
             : buildDummyStoryForCategory(objectName);
         setStreamStoryText(finalParsed.storyText);
         setStreamQuestion(finalParsed.chatQuestion);
