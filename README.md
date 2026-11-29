@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="src\app\icon.png" alt="Slonest" width="120" />
+<img src="public/icons/icon-512.png" alt="Slonest" width="120" />
 
 # Slonest
 
