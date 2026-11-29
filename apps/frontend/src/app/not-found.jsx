@@ -3,7 +3,7 @@ import { MobileAppShell } from '@/components/MobileAppShell';
 export default function NotFound() {
     return (<MobileAppShell>
       <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-4">
-        <img src="/images/sloth_waving_hero.webp" alt="Slonest" className="w-32 h-auto object-contain"/>
+        <img src="/landing/sloth_waving_hero.webp" alt="Slonest" className="w-32 h-auto object-contain"/>
         <h1 className="font-display text-2xl font-bold text-text-primary">
           Halaman belum tersedia
         </h1>

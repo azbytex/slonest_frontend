@@ -119,7 +119,7 @@ export function BukuKenanganView({ embedded = false, memories, onBack, onRefresh
               >
                 <div className="w-full aspect-square rounded-xl overflow-hidden bg-sky-blue-tint/50 flex items-center justify-center">
                   <img
-                    src={item.photoDataUrl || '/images/step_04_simpan.png'}
+                    src={item.photoDataUrl || '/landing/step_04_simpan.webp'}
                     alt={item.objectName}
                     className={
                       item.photoDataUrl?.startsWith('data:')
@@ -158,7 +158,7 @@ export function BukuKenanganView({ embedded = false, memories, onBack, onRefresh
             <div className="w-10 h-1 rounded-full bg-on-surface/15 mx-auto shrink-0" aria-hidden="true" />
             <div className="w-full h-48 rounded-lg overflow-hidden bg-surface-soft border border-on-surface/10 flex items-center justify-center shrink-0">
               <img
-                src={selected.photoDataUrl || '/images/step_04_simpan.png'}
+                src={selected.photoDataUrl || '/landing/step_04_simpan.webp'}
                 alt={selected.objectName}
                 className={
                   selected.photoDataUrl?.startsWith('data:')

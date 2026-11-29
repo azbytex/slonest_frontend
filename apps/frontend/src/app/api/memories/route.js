@@ -14,7 +14,7 @@ const MAX_PHOTO_CHARS = 10 * 1024 * 1024; // ~7.5 MB gambar asli dalam base64
 const MAX_TEXT_CHARS = 4000;
 const MAX_SHORT_CHARS = 120;
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/;
-const SAFE_PHOTO_PATTERN = /^(data:image\/(jpeg|png|webp|gif);base64,|\/images\/[\w.-]+$)/;
+const SAFE_PHOTO_PATTERN = /^(data:image\/(jpeg|png|webp|gif);base64,|\/(images|landing)\/[\w.-]+$)/;
 
 function unauthorized() {
   return NextResponse.json(
@@ -57,7 +57,7 @@ export async function POST(req) {
   const chatQuestion = String(
     body?.chatQuestion || 'Hal seru apa yang paling kamu ingat dari cerita ini?'
   ).trim();
-  const photoDataUrl = String(body?.photoDataUrl || '/images/step_04_simpan.png');
+  const photoDataUrl = String(body?.photoDataUrl || '/landing/step_04_simpan.webp');
   const roomCode = String(body?.roomCode || '');
   const createdAtRaw = body?.createdAt ? new Date(body.createdAt) : new Date();
   const createdAt = Number.isNaN(createdAtRaw.getTime())

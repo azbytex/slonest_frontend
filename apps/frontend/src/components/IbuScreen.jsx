@@ -103,6 +103,17 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
         socket.on('nego:tick', handleNegoTick);
         socket.on('reda:tick', handleRedaTick);
         socket.on('memories:sync', handleMemoriesSync);
+        // WiFi putus-sambung: setelah tersambung lagi, masuk ulang ke room yang sama
+        const handleReconnect = () => {
+            const code = activeCodeRef.current;
+            if (!/^\d{4}$/.test(code))
+                return;
+            socket.emit('room:sync', { code, role: 'ibu' }, (res) => {
+                if (res?.ok && res.state)
+                    handleState(res.state);
+            });
+        };
+        socket.on('connect', handleReconnect);
 
         const createFreshRoomOnce = () => {
             if (pendingRoomCreates.has(socketChannel)) {
@@ -159,6 +170,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
             socket.off('nego:tick', handleNegoTick);
             socket.off('reda:tick', handleRedaTick);
             socket.off('memories:sync', handleMemoriesSync);
+            socket.off('connect', handleReconnect);
         };
     }, [socketChannel, storageKey, refreshPersistedMemories]);
     const handleCopyCode = async () => {

@@ -47,13 +47,13 @@ export function ScrapbookGallery({ memories, redaDurationMin = 2, eyebrow = 'Fas
 
         {/* Featured Today's Memory Card */}
         {!featured ? (<div className="w-full rounded-xl bg-surface-soft p-gutter-lg flex flex-col items-center gap-gutter-sm">
-            <img src="/images/step_04_simpan.png" alt="Buku kenangan keluarga" className="w-36 h-auto object-contain rounded-md"/>
+            <img src="/landing/step_04_simpan.webp" alt="Buku kenangan keluarga" className="w-36 h-auto object-contain rounded-md"/>
             <span className="font-headline text-headline-sm text-on-surface">Belum ada cerita tersimpan</span>
           </div>) : (<button type="button" onClick={() => {
                 triggerSoftHaptic();
                 setSelected(featured);
             }} className="w-full rounded-xl bg-surface-soft p-gutter-lg flex flex-col items-center gap-gutter-sm hover:bg-surface-soft/80 active:scale-[0.99] transition-all shrink-0">
-            {featured.photoDataUrl?.startsWith('data:') ? (<div className="w-full h-44 rounded-lg overflow-hidden bg-surface"><img src={featured.photoDataUrl} alt={`Cerita ${featured.objectName}`} className="w-full h-full object-cover"/></div>) : (<img src={featured.photoDataUrl || '/images/step_04_simpan.png'} alt={`Cerita ${featured.objectName}`} className="w-36 h-auto object-contain rounded-md"/>)}
+            {featured.photoDataUrl?.startsWith('data:') ? (<div className="w-full h-44 rounded-lg overflow-hidden bg-surface"><img src={featured.photoDataUrl} alt={`Cerita ${featured.objectName}`} className="w-full h-full object-cover"/></div>) : (<img src={featured.photoDataUrl || '/landing/step_04_simpan.webp'} alt={`Cerita ${featured.objectName}`} className="w-36 h-auto object-contain rounded-md"/>)}
             <div className="flex flex-col gap-0.5">
               <span className="font-headline text-headline-sm text-on-surface">
                 Cerita {featured.objectName}
@@ -98,7 +98,7 @@ export function ScrapbookGallery({ memories, redaDurationMin = 2, eyebrow = 'Fas
           <div className="animate-bottom-sheet rounded-t-xl bg-surface p-gutter-lg flex flex-col gap-gutter-md max-h-[82%] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="w-10 h-1 rounded-full bg-on-surface/15 mx-auto shrink-0" aria-hidden="true"/>
             <div className="w-full h-48 rounded-lg overflow-hidden bg-surface-soft border border-on-surface/10 flex items-center justify-center shrink-0">
-              <img src={selected.photoDataUrl || '/images/step_04_simpan.png'} alt={selected.objectName} className={selected.photoDataUrl?.startsWith('data:') ? 'w-full h-full object-cover' : 'w-36 h-auto object-contain'}/>
+              <img src={selected.photoDataUrl || '/landing/step_04_simpan.webp'} alt={selected.objectName} className={selected.photoDataUrl?.startsWith('data:') ? 'w-full h-full object-cover' : 'w-36 h-auto object-contain'}/>
             </div>
             <div>
               <h2 className="font-headline text-headline-sm font-bold text-on-surface leading-snug">

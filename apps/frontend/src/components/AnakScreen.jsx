@@ -14,6 +14,27 @@ import { triggerSoftHaptic } from '@/lib/haptics';
 import { memoriesHeaders, setFamilyKey } from '@/lib/familyKey';
 import { getSocket } from '@/lib/socket';
 import { detectDominantObject, preloadYoloModel } from '@/lib/yolo';
+const MAX_PHOTO_SIDE = 720;
+/**
+ * Perkecil foto galeri (bisa 3-8 MB) jadi JPEG maks. 720 px (~100-200 KB)
+ * agar sinkron Socket.IO & simpan kenangan tetap cepat di WiFi yang ramai.
+ */
+function compressImageToDataUrl(img) {
+    try {
+        const scale = Math.min(1, MAX_PHOTO_SIDE / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+        canvas.height = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx)
+            return null;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        return { canvas, dataUrl: canvas.toDataURL('image/jpeg', 0.75) };
+    }
+    catch {
+        return null;
+    }
+}
 function parseStoryAndQuestion(rawText, objectName) {
     const markerIdx = rawText.search(/PERTANYAAN\s*:/i);
     if (markerIdx === -1) {
@@ -38,6 +59,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
     const streamRef = useRef(null);
     const fileInputRef = useRef(null);
     const prevPhaseRef = useRef('pairing');
+    const roomCodeRef = useRef('');
     const onStateChangeRef = useRef(onStateChange);
     onStateChangeRef.current = onStateChange;
     const socketChannel = embedded ? 'anak-sim' : 'default';
@@ -158,6 +180,8 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
             }
 
             prevPhaseRef.current = next.phase;
+            if (next.code)
+                roomCodeRef.current = next.code;
             setRoomState(next);
             onStateChangeRef.current?.(next);
         };
@@ -181,6 +205,17 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
         socket.on('nego:tick', handleNegoTick);
         socket.on('reda:tick', handleRedaTick);
         socket.on('memories:sync', handleMemoriesSync);
+        // WiFi putus-sambung: setelah tersambung lagi, masuk ulang ke room yang sama
+        const handleReconnect = () => {
+            const code = roomCodeRef.current;
+            if (!/^\d{4}$/.test(code))
+                return;
+            socket.emit('room:sync', { code, role: 'anak' }, (res) => {
+                if (res?.ok && res.state)
+                    handleState(res.state);
+            });
+        };
+        socket.on('connect', handleReconnect);
         const savedCode = window.sessionStorage.getItem(storageKey);
         if (!externalCode && savedCode && /^\d{4}$/.test(savedCode)) {
             setDigits(savedCode.split(''));
@@ -196,6 +231,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
             socket.off('nego:tick', handleNegoTick);
             socket.off('reda:tick', handleRedaTick);
             socket.off('memories:sync', handleMemoriesSync);
+            socket.off('connect', handleReconnect);
             stopCamera();
         };
     }, [socketChannel, storageKey, refreshPersistedMemories, stopCamera, adoptFamilyKey]);
@@ -444,7 +480,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
     };
     const handleShutterClick = async () => {
         triggerSoftHaptic(18);
-        let snapshotUrl = '/images/step_03_beralih.png';
+        let snapshotUrl = '/landing/step_03_beralih.webp';
         let detectionSource = null;
         if (cameraReady && videoRef.current && videoRef.current.videoWidth > 0) {
             const canvas = document.createElement('canvas');
@@ -485,18 +521,21 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
             const dataUrl = String(reader.result || '');
             const img = new Image();
             img.onload = async () => {
-                setCapturedPhoto(dataUrl);
+                const compact = compressImageToDataUrl(img);
+                const photoUrl = compact?.dataUrl || dataUrl;
+                setCapturedPhoto(photoUrl);
                 if (roomState.settings.localDetectionEnabled) {
-                    const result = await detectDominantObject(img);
+                    const result = await detectDominantObject(compact?.canvas || img);
                     if (result.detected && result.label) {
-                        await streamStoryForObject(result.label, dataUrl);
+                        await streamStoryForObject(result.label, photoUrl);
                         return;
                     }
                 }
                 setFallbackSheetOpen(true);
             };
             img.onerror = () => {
-                setCapturedPhoto(dataUrl);
+                // Format tak terbaca browser (mis. HEIC): pakai ilustrasi, jangan kirim file mentah
+                setCapturedPhoto('/landing/step_03_beralih.webp');
                 setFallbackSheetOpen(true);
             };
             img.src = dataUrl;
@@ -506,7 +545,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
     const handleSelectFallbackCategory = async (category) => {
         triggerSoftHaptic();
         const chosen = customObjectName.trim() || category;
-        await streamStoryForObject(chosen, capturedPhoto || '/images/step_03_beralih.png');
+        await streamStoryForObject(chosen, capturedPhoto || '/landing/step_03_beralih.webp');
     };
     const handleSaveToMemoryBook = () => {
         if (saveLockRef.current || savingMemory || savedMemoryDone || !roomState.code || !activeObjectName || !streamStoryText)
@@ -519,7 +558,7 @@ export function AnakScreen({ embedded = false, externalCode, onStateChange }) {
             id: `story-${Date.now()}`,
             roomCode: roomState.code,
             objectName: activeObjectName,
-            photoDataUrl: capturedPhoto || '/images/step_04_simpan.png',
+            photoDataUrl: capturedPhoto || '/landing/step_04_simpan.webp',
             storyText: streamStoryText,
             chatQuestion: streamQuestion ||
                 `Hal seru apa tentang ${activeObjectName.toLowerCase()} yang pengin diceritakan ke Ibu?`,

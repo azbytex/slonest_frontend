@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slonest-pwa-v4';
+const CACHE_NAME = 'slonest-pwa-v5';
 
 const REQUIRED_ASSETS = [
   '/',
@@ -15,18 +15,12 @@ const REQUIRED_ASSETS = [
 const OPTIONAL_ASSETS = [
   '/models/yolov8n.onnx',
   '/sounds/gentle-chime.mp3',
-  '/images/logo-slonest.jpg',
   '/images/sloth_nest_avatar.png',
-  '/images/sloth_sprout_splash.png',
-  '/images/sloth_waving_hero.webp',
-  '/images/sloth_hanging.png',
-  '/images/sloth_hanging_open.png',
-  '/images/step_01_ketuk.png',
-  '/images/step_02_reda.png',
-  '/images/step_03_beralih.png',
-  '/images/step_04_simpan.png',
-  '/images/transisi_sloth_leaf.png',
-  '/images/bento_sloth_sleeping.png',
+  '/landing/sloth_sprout_splash.webp',
+  '/landing/step_03_beralih.webp',
+  '/landing/step_04_simpan.webp',
+  '/landing/transisi_sloth_leaf.webp',
+  '/landing/bento_sloth_sleeping.webp',
 ];
 
 self.addEventListener('install', (event) => {

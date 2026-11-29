@@ -94,6 +94,7 @@ function createInitialRoom(code, familyKey) {
   return {
     code,
     familyKey,
+    lastActiveAt: Date.now(),
     phase: 'pairing',
     phaseBeforeDark: 'connected',
     ibuConnected: false,
@@ -176,6 +177,44 @@ function startRedaCountdown(io, code, room) {
   redaTimers.set(code, timer);
 }
 
+// ── Pembersihan room ─────────────────────────────────────────────────────
+// Room hanya ada di memori. Room tanpa koneksi yang menganggur lebih dari
+// ROOM_IDLE_MINUTES dihapus agar RAM tidak terus naik saat demo seharian.
+const ROOM_IDLE_MS = Number.parseInt(process.env.ROOM_IDLE_MINUTES || '60', 10) * 60 * 1000;
+const ROOM_SWEEP_MS = 5 * 60 * 1000;
+
+function sweepIdleRooms(io) {
+  const now = Date.now();
+  let removed = 0;
+  for (const [code, room] of rooms) {
+    const connected = io.sockets.adapter.rooms.get(code)?.size || 0;
+    if (connected === 0 && now - (room.lastActiveAt || 0) > ROOM_IDLE_MS) {
+      clearNegoTimer(code);
+      clearRedaTimer(code);
+      rooms.delete(code);
+      removed += 1;
+    }
+  }
+  if (removed > 0) {
+    console.log(`> Membersihkan ${removed} room menganggur (tersisa ${rooms.size}).`);
+  }
+}
+
+/** Apakah masih ada koneksi lain dengan peran yang sama di room ini? */
+function roleStillConnected(io, code, role, exceptSocketId) {
+  const ids = io.sockets.adapter.rooms.get(code);
+  if (!ids) return false;
+  for (const id of ids) {
+    if (id === exceptSocketId) continue;
+    if (io.sockets.sockets.get(id)?.data.role === role) return true;
+  }
+  return false;
+}
+
+process.on('unhandledRejection', (err) => {
+  console.error('[unhandledRejection]', err);
+});
+
 app.prepare().then(async () => {
   try {
     await initDb();
@@ -191,11 +230,37 @@ app.prepare().then(async () => {
   const io = new SocketIOServer(httpServer, {
     path: '/socket.io',
     addTrailingSlash: false,
+    // Foto dikecilkan di HP (~100-300 KB), tapi beri ruang untuk foto cadangan
+    maxHttpBufferSize: 4 * 1024 * 1024,
   });
 
+  setInterval(() => sweepIdleRooms(io), ROOM_SWEEP_MS).unref();
+
   io.on('connection', (socket) => {
-    socket.on('room:create', (payload, callback) => {
-      const requested = payload?.preferredCode?.trim();
+    // Satu handler yang error tidak boleh menjatuhkan server untuk semua orang
+    const on = (event, handler) => {
+      socket.on(event, (...args) => {
+        try {
+          handler(...args);
+        } catch (err) {
+          console.error(`[socket ${event}]`, err);
+          const callback = args[args.length - 1];
+          if (typeof callback === 'function') {
+            try {
+              callback({ ok: false, error: 'Ada gangguan kecil, coba lagi ya.' });
+            } catch {
+              // ignore
+            }
+          }
+        } finally {
+          const room = rooms.get(socket.data.roomCode);
+          if (room) room.lastActiveAt = Date.now();
+        }
+      });
+    };
+
+    on('room:create', (payload, callback) => {
+      const requested = typeof payload?.preferredCode === 'string' ? payload.preferredCode.trim() : '';
       const code = requested && /^\d{4}$/.test(requested) && !rooms.has(requested)
         ? requested
         : generateUniqueCode();
@@ -217,7 +282,7 @@ app.prepare().then(async () => {
       }
     });
 
-    socket.on('room:join', (payload, callback) => {
+    on('room:join', (payload, callback) => {
       const code = String(payload?.code || '').trim();
       const role = payload?.role === 'ibu' ? 'ibu' : 'anak';
 
@@ -265,7 +330,7 @@ app.prepare().then(async () => {
       }
     });
 
-    socket.on('room:sync', (payload, callback) => {
+    on('room:sync', (payload, callback) => {
       const code = String(payload?.code || '').trim();
       const role = payload?.role === 'ibu' ? 'ibu' : 'anak';
       const ip = clientIp(socket);
@@ -297,7 +362,7 @@ app.prepare().then(async () => {
       }
     });
 
-    socket.on('room:settings', (payload, callback) => {
+    on('room:settings', (payload, callback) => {
       const code = String(payload?.code || socket.data.roomCode || '').trim();
       const room = rooms.get(code);
       if (!room) {
@@ -330,7 +395,7 @@ app.prepare().then(async () => {
       }
     });
 
-    socket.on('phase:ketuk', (payload) => {
+    on('phase:ketuk', (payload) => {
       const code = String(payload?.code || socket.data.roomCode || '').trim();
       const room = rooms.get(code);
       if (!room) return;
@@ -343,7 +408,7 @@ app.prepare().then(async () => {
       room.phaseBeforeDark = 'ketuk';
       room.redaRemainingSec = (room.settings?.redaDurationMin || 2) * 60;
       room.parentNote =
-        payload?.message?.trim() ||
+        (typeof payload?.message === 'string' ? payload.message.trim().slice(0, 200) : '') ||
         'Ibu mengajak istirahat sebentar. Tuntaskan satu tontonan dengan tenang.';
       room.lastEvent = 'phase:ketuk';
 
@@ -352,7 +417,7 @@ app.prepare().then(async () => {
       io.to(code).emit('room:state', state);
     });
 
-    socket.on('ketuk:nego', (payload) => {
+    on('ketuk:nego', (payload) => {
       const code = String(payload?.code || socket.data.roomCode || '').trim();
       const room = rooms.get(code);
       if (!room || room.negoUsed || !room.settings?.negoAllowed) return;
@@ -395,7 +460,7 @@ app.prepare().then(async () => {
       negoTimers.set(code, timer);
     });
 
-    socket.on('phase:reda', (payload) => {
+    on('phase:reda', (payload) => {
       const code = String(payload?.code || socket.data.roomCode || '').trim();
       const room = rooms.get(code);
       if (!room) return;
@@ -415,7 +480,7 @@ app.prepare().then(async () => {
       io.to(code).emit('room:state', state);
     });
 
-    socket.on('emergency:dark', (payload) => {
+    on('emergency:dark', (payload) => {
       const code = String(payload?.code || socket.data.roomCode || '').trim();
       const room = rooms.get(code);
       if (!room) return;
@@ -438,7 +503,7 @@ app.prepare().then(async () => {
       io.to(code).emit('room:state', state);
     });
 
-    socket.on('emergency:ack', (payload) => {
+    on('emergency:ack', (payload) => {
       const code = String(payload?.code || socket.data.roomCode || '').trim();
       const room = rooms.get(code);
       if (!room) return;
@@ -449,7 +514,7 @@ app.prepare().then(async () => {
       io.to(code).emit('room:state', state);
     });
 
-    socket.on('phase:beralih', (payload) => {
+    on('phase:beralih', (payload) => {
       const code = String(payload?.code || socket.data.roomCode || '').trim();
       const room = rooms.get(code);
       if (!room) return;
@@ -469,7 +534,7 @@ app.prepare().then(async () => {
       io.to(code).emit('room:state', state);
     });
 
-    socket.on('story:preview', (payload) => {
+    on('story:preview', (payload) => {
       const code = String(payload?.code || socket.data.roomCode || '').trim();
       const room = rooms.get(code);
       if (!room) return;
@@ -477,7 +542,7 @@ app.prepare().then(async () => {
       const story = {
         id: `preview-${Date.now()}`,
         objectName: String(payload?.objectName || 'Benda di Rumah'),
-        photoDataUrl: String(payload?.photoDataUrl || '/images/step_03_beralih.png'),
+        photoDataUrl: String(payload?.photoDataUrl || '/landing/step_03_beralih.webp'),
         storyText: String(payload?.storyText || ''),
         chatQuestion: String(payload?.chatQuestion || ''),
         createdAt: new Date().toISOString(),
@@ -491,7 +556,7 @@ app.prepare().then(async () => {
       io.to(code).emit('room:state', state);
     });
 
-    socket.on('story:synced', (payload) => {
+    on('story:synced', (payload) => {
       const code = String(payload?.code || socket.data.roomCode || '').trim();
       const room = rooms.get(code);
       if (!room) return;
@@ -500,7 +565,7 @@ app.prepare().then(async () => {
       const story = {
         id: storyId,
         objectName: String(payload?.objectName || 'Benda di Rumah'),
-        photoDataUrl: String(payload?.photoDataUrl || '/images/step_04_simpan.png'),
+        photoDataUrl: String(payload?.photoDataUrl || '/landing/step_04_simpan.webp'),
         storyText: String(payload?.storyText || ''),
         chatQuestion: String(payload?.chatQuestion || 'Ceritakan bagian paling seru hari ini sama Ibu yuk!'),
         createdAt: String(payload?.createdAt || '') || new Date().toISOString(),
@@ -519,7 +584,7 @@ app.prepare().then(async () => {
       io.to(code).emit('memories:sync', { type: 'upsert', story });
     });
 
-    socket.on('memory:clear', (payload) => {
+    on('memory:clear', (payload) => {
       const code = String(payload?.code || socket.data.roomCode || '').trim();
       const room = rooms.get(code);
       if (!room) return;
@@ -530,7 +595,7 @@ app.prepare().then(async () => {
       io.to(code).emit('memories:sync', { type: 'clear' });
     });
 
-    socket.on('memory:delete', (payload) => {
+    on('memory:delete', (payload) => {
       const code = String(payload?.code || socket.data.roomCode || '').trim();
       const id = String(payload?.id || '').trim();
       if (!id) return;
@@ -545,7 +610,7 @@ app.prepare().then(async () => {
       io.to(code).emit('memories:sync', { type: 'delete', id });
     });
 
-    socket.on('room:reset', (payload) => {
+    on('room:reset', (payload) => {
       const code = String(payload?.code || socket.data.roomCode || '').trim();
       const room = rooms.get(code);
       if (!room) return;
@@ -570,13 +635,16 @@ app.prepare().then(async () => {
       io.to(code).emit('room:state', state);
     });
 
-    socket.on('disconnect', () => {
+    on('disconnect', () => {
       const code = socket.data.roomCode;
       const role = socket.data.role;
       if (!code || !rooms.has(code)) return;
       const room = rooms.get(code);
+      // Saat HP sudah tersambung ulang lewat koneksi baru, jangan tandai terputus
+      if (roleStillConnected(io, code, role, socket.id)) return;
       if (role === 'ibu') room.ibuConnected = false;
       if (role === 'anak') room.anakConnected = false;
+      room.lastActiveAt = Date.now();
       io.to(code).emit('room:state', serializeRoom(room));
     });
   });

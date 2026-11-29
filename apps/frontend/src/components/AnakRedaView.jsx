@@ -49,7 +49,7 @@ export function AnakRedaView({ phase, roomCode, parentNote, negoAllowed, negoUse
         </div>
 
         <div className="flex flex-col items-center gap-gutter-md">
-          <img src="/images/transisi_sloth_leaf.png" alt="Kungkang Slonest beristirahat tenang di atas daun" className="animate-calm-breathe w-40 h-auto object-contain"/>
+          <img src="/landing/transisi_sloth_leaf.webp" alt="Kungkang Slonest beristirahat tenang di atas daun" className="animate-calm-breathe w-40 h-auto object-contain"/>
 
           {!isStandby ? (<div className="rounded-full bg-surface px-8 py-2.5 shadow-sm">
               <span className="font-headline text-display-lg-mobile text-on-surface tabular-nums">

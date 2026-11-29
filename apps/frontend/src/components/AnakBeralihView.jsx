@@ -22,7 +22,7 @@ export function AnakBeralihView({ cameraReady, mirrorCamera, cameraUnavailable, 
           </div>
 
           <div className="w-full rounded-xl bg-surface p-gutter-lg flex flex-col gap-gutter-md shadow-sm">
-            {capturedPhoto?.startsWith('data:') ? (<div className="w-full h-44 rounded-lg overflow-hidden bg-surface-soft"><img src={capturedPhoto} alt={`Foto ${activeObjectName}`} className="w-full h-full object-cover"/></div>) : (<img src={capturedPhoto || '/images/transisi_sloth_leaf.png'} alt={`Foto ${activeObjectName}`} className="mx-auto w-28 h-auto object-contain rounded-md"/>)}
+            {capturedPhoto?.startsWith('data:') ? (<div className="w-full h-44 rounded-lg overflow-hidden bg-surface-soft"><img src={capturedPhoto} alt={`Foto ${activeObjectName}`} className="w-full h-full object-cover"/></div>) : (<img src={capturedPhoto || '/landing/transisi_sloth_leaf.webp'} alt={`Foto ${activeObjectName}`} className="mx-auto w-28 h-auto object-contain rounded-md"/>)}
 
             <p className="font-body text-body-md text-on-surface text-center">
               {streamStoryText}
@@ -74,7 +74,7 @@ export function AnakBeralihView({ cameraReady, mirrorCamera, cameraUnavailable, 
               <video ref={videoRef} autoPlay playsInline muted className={`w-full h-full object-cover ${mirrorCamera ? '-scale-x-100' : ''}`}/>
             </div>
             <div className={`flex flex-col items-center gap-2 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${cameraReady ? 'opacity-0 scale-95 pointer-events-none' : 'opacity-100 scale-100'}`}>
-              <img src="/images/step_03_beralih.png" alt="Pratinjau kamera lokal untuk memotret benda nyata" className="w-36 h-auto object-contain rounded-md bg-surface p-2"/>
+              <img src="/landing/step_03_beralih.webp" alt="Pratinjau kamera lokal untuk memotret benda nyata" className="w-36 h-auto object-contain rounded-md bg-surface p-2"/>
               {cameraUnavailable ? (<button type="button" onClick={() => fileInputRef.current?.click()} className="rounded-full bg-surface/15 text-surface px-3 py-1 font-body text-label-sm">
                   Pilih Foto dari Perangkat
                 </button>) : null}
@@ -107,13 +107,13 @@ export function AnakBeralihView({ cameraReady, mirrorCamera, cameraUnavailable, 
     </div>);
 }
 function FallbackObjectSheet({ capturedPhoto, canRetake, customObjectName, onCustomObjectNameChange, onClose, onSelectCategory, }) {
-    const hasSnapshot = Boolean(capturedPhoto && capturedPhoto !== '/images/step_03_beralih.png');
+    const hasSnapshot = Boolean(capturedPhoto && capturedPhoto !== '/landing/step_03_beralih.webp');
     return (<div className="absolute inset-0 z-40 flex flex-col justify-end bg-on-surface/40" onClick={onClose}>
       <div className="animate-bottom-sheet w-full max-h-[88%] min-h-[68%] overflow-y-auto rounded-t-xl bg-surface p-gutter-lg pb-7 flex flex-col gap-gutter-md" onClick={(e) => e.stopPropagation()}>
         <div className="w-10 h-1 rounded-full bg-on-surface/15 mx-auto shrink-0" aria-hidden="true"/>
 
         <div className="relative w-full h-48 rounded-lg overflow-hidden bg-surface-soft border border-on-surface/10 flex items-center justify-center shrink-0">
-          <img src={capturedPhoto || '/images/step_03_beralih.png'} alt="Pratinjau foto benda yang dipotret" className={hasSnapshot ? 'w-full h-full object-cover' : 'w-32 h-auto object-contain'}/>
+          <img src={capturedPhoto || '/landing/step_03_beralih.webp'} alt="Pratinjau foto benda yang dipotret" className={hasSnapshot ? 'w-full h-full object-cover' : 'w-32 h-auto object-contain'}/>
           {canRetake ? (<button type="button" onClick={onClose} className="absolute bottom-2.5 right-2.5 rounded-full bg-on-surface/75 text-white px-3 py-1 font-body text-label-sm inline-flex items-center gap-1 hover:bg-on-surface transition-colors">
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">refresh</span>
               <span>Foto Ulang</span>
