@@ -69,8 +69,8 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
                 activeCodeRef.current = next.code;
                 window.sessionStorage.setItem(storageKey, next.code);
             }
-            if (next.phase === 'simpan' || next.lastEvent === 'memory:delete' || next.lastEvent === 'story:synced') {
-                refreshPersistedMemories();
+            if (next.currentStory && next.lastEvent === 'story:synced') {
+                setPersistedMemories((prev) => [next.currentStory, ...prev.filter((m) => m.id !== next.currentStory.id)]);
             }
             if (next.anakConnected && (next.lastEvent === 'room:join' || !autoEnteredControlRef.current)) {
                 autoEnteredControlRef.current = true;
@@ -88,9 +88,20 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
         const handleRedaTick = ({ remainingSec }) => {
             setRoomState((prev) => ({ ...prev, redaRemainingSec: remainingSec }));
         };
+        const handleMemoriesSync = (event) => {
+            if (!event || !event.type) return;
+            if (event.type === 'upsert' && event.story) {
+                setPersistedMemories((prev) => [event.story, ...prev.filter((m) => m.id !== event.story.id)]);
+            } else if (event.type === 'delete' && event.id) {
+                setPersistedMemories((prev) => prev.filter((m) => m.id !== event.id));
+            } else if (event.type === 'clear') {
+                setPersistedMemories([]);
+            }
+        };
         socket.on('room:state', handleState);
         socket.on('nego:tick', handleNegoTick);
         socket.on('reda:tick', handleRedaTick);
+        socket.on('memories:sync', handleMemoriesSync);
 
         const createFreshRoomOnce = () => {
             if (pendingRoomCreates.has(socketChannel)) {
@@ -144,6 +155,7 @@ export function IbuScreen({ embedded = false, externalCode, onStateChange }) {
             socket.off('room:state', handleState);
             socket.off('nego:tick', handleNegoTick);
             socket.off('reda:tick', handleRedaTick);
+            socket.off('memories:sync', handleMemoriesSync);
         };
     }, [socketChannel, storageKey, refreshPersistedMemories]);
     const handleCopyCode = async () => {
