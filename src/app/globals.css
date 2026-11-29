@@ -36,6 +36,22 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* Keep smooth touch/wheel scrolling active while completely hiding scrollbars */
+.app-shell-lock,
+.app-shell-lock *,
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.app-shell-lock::-webkit-scrollbar,
+.app-shell-lock *::-webkit-scrollbar,
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 .material-symbols-outlined {
   display: inline-block;
   width: 1em;
