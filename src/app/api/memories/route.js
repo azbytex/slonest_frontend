@@ -33,8 +33,10 @@ export async function POST(req) {
             chatQuestion: String(body.chatQuestion || 'Hal seru apa yang paling kamu ingat dari cerita ini?'),
             createdAt: body.createdAt || new Date().toISOString(),
         });
-        const memories = listSavedMemories();
-        return NextResponse.json({ ok: true, memory: saved, memories });
+        return NextResponse.json(
+            { ok: true, memory: saved },
+            { headers: { 'Cache-Control': 'no-store, max-age=0' } }
+        );
     }
     catch {
         return NextResponse.json({ ok: false, error: 'Gagal menyimpan kenangan ke database lokal.' }, { status: 500 });
