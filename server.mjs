@@ -415,17 +415,7 @@ app.prepare().then(() => {
       };
 
       room.currentStory = story;
-      room.memories = [
-        story,
-        ...room.memories.filter((m) => {
-          if (m.id === storyId) return false;
-          const sameContent =
-            m.objectName === story.objectName && m.storyText === story.storyText;
-          const closeInTime =
-            Math.abs(Date.parse(m.createdAt || '') - Date.parse(story.createdAt || '')) < 5000;
-          return !(sameContent && closeInTime);
-        }),
-      ];
+      room.memories = [];
       room.darkModeActive = false;
       room.phase = 'simpan';
       room.phaseBeforeDark = 'simpan';
@@ -434,6 +424,16 @@ app.prepare().then(() => {
       const state = serializeRoom(room);
       io.to(code).emit('story:synced', { story, state });
       io.to(code).emit('room:state', state);
+    });
+
+    socket.on('memory:clear', (payload) => {
+      const code = String(payload?.code || socket.data.roomCode || '').trim();
+      const room = rooms.get(code);
+      if (!room) return;
+      room.memories = [];
+      room.currentStory = null;
+      room.lastEvent = 'memory:delete';
+      io.to(code).emit('room:state', serializeRoom(room));
     });
 
     socket.on('memory:delete', (payload) => {
