@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slonest-pwa-v2';
+const CACHE_NAME = 'slonest-pwa-v3';
 
 const REQUIRED_ASSETS = [
   '/',
@@ -17,6 +17,7 @@ const OPTIONAL_ASSETS = [
   '/sounds/gentle-chime.mp3',
   '/images/logo-slonest.jpg',
   '/images/sloth_nest_avatar.png',
+  '/images/sloth_sprout_splash.png',
   '/images/sloth_waving_hero.webp',
   '/images/sloth_hanging.png',
   '/images/sloth_hanging_open.png',
