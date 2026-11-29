@@ -404,17 +404,18 @@ app.prepare().then(() => {
       const room = rooms.get(code);
       if (!room) return;
 
+      const storyId = String(payload?.id || '').trim() || `story-${Date.now()}`;
       const story = {
-        id: `story-${Date.now()}`,
+        id: storyId,
         objectName: String(payload?.objectName || 'Benda di Rumah'),
         photoDataUrl: String(payload?.photoDataUrl || '/images/step_04_simpan.png'),
         storyText: String(payload?.storyText || ''),
         chatQuestion: String(payload?.chatQuestion || 'Ceritakan bagian paling seru hari ini sama Ibu yuk!'),
-        createdAt: new Date().toISOString(),
+        createdAt: String(payload?.createdAt || '') || new Date().toISOString(),
       };
 
       room.currentStory = story;
-      room.memories = [story, ...room.memories];
+      room.memories = [story, ...room.memories.filter((m) => m.id !== storyId)];
       room.darkModeActive = false;
       room.phase = 'simpan';
       room.phaseBeforeDark = 'simpan';
