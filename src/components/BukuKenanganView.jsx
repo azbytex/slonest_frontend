@@ -34,7 +34,7 @@ function formatShortDate(iso) {
   }
 }
 
-export function BukuKenanganView({ memories, onBack, onRefresh }) {
+export function BukuKenanganView({ memories, onBack, onRefresh, onDeleteMemory }) {
   const [selected, setSelected] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -47,6 +47,7 @@ export function BukuKenanganView({ memories, onBack, onRefresh }) {
     setDeleting(true);
     try {
       await fetch(`/api/memories?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      onDeleteMemory?.(id);
       setSelected(null);
       await onRefresh?.();
     } catch {
